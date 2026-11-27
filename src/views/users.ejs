@@ -1,0 +1,485 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con tablas responsivas, modales y utilidades CSS -->
+<html lang="es" class="light"> <!-- Define idioma español y tema claro base antes de evaluar preferencias almacenadas -->
+<head> <!-- Agrupa metadatos, configuración de Tailwind, fuentes e iconos antes de renderizar -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de personal -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Garantiza correcta visualización en computadoras y tabletas -->
+    <title>Usuarios — Snacks & More</title> <!-- Identifica el módulo de control de accesos en la pestaña del navegador -->
+    
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar el directorio y formularios sin compilación previa -->
+    <script> // Configura soporte de modo oscuro por clase y paleta institucional
+        tailwind.config = { // Extiende configuración de Tailwind
+            darkMode: 'class', // Controla modo oscuro mediante clase explícita en <html>
+            theme: { // Personaliza tema corporativo
+                extend: { // Conserva utilidades estándar
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }, // Aplica tipografía Poppins en toda la interfaz
+                    colors: { brand: { blue: '#2563eb', dark: '#0f172a', card: '#1e293b' } } // Estandariza colores de marca
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración Tailwind
+    </script> <!-- Cierra script de configuración -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa variantes de peso tipográfico para encabezados, métricas y etiquetas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para roles, credenciales, visibilidad de contraseña y búsqueda -->
+    
+    <script> // Restaura el tema elegido antes del primer renderizado para evitar destellos visuales
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Evalúa preferencia guardada o del sistema
+            document.documentElement.classList.add('dark'); // Activa modo oscuro
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura ausencia de clase dark
+        } // Cierra evaluación de tema
+    </script> <!-- Cierra script de tema -->
+    <style> /* Ajusta márgenes internos de campos con iconos laterales para evitar superposición de texto */
+        .input-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #94a3b8; } /* Centra verticalmente el icono izquierdo */
+        .input-field { padding-left: 2.75rem; padding-right: 2.5rem; } /* Reserva espacio para el icono izquierdo y el botón de ojo derecho */
+    </style> <!-- Cierra estilos personalizados -->
+</head> <!-- Cierra cabecera -->
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen"> <!-- Establece altura mínima completa y transiciones suaves entre temas -->
+
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-3 flex justify-between items-center sticky top-0 z-50 shadow-sm"> <!-- Mantiene visible la barra superior al navegar directorios extensos -->
+        <div class="flex items-center gap-4"> <!-- Agrupa logotipo y título del módulo -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Provee fondo blanco para preservar los colores del logo en modo oscuro -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Identidad visual de marca -->
+            </div> <!-- Cierra contenedor de logo -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4 hidden md:block"> <!-- Separa marca del título operativo en pantallas medianas o mayores -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">GESTIÓN DE USUARIOS</h1> <!-- Comunica alcance administrativo -->
+                <p class="text-[13px] text-slate-400 uppercase tracking-wider">Crea, modifica, asigna roles de acceso y gestiona credenciales.</p> <!-- Resume funciones del módulo -->
+            </div> <!-- Cierra bloque de título -->
+        </div> <!-- Cierra grupo izquierdo -->
+
+        <div class="flex items-center gap-3"> <!-- Agrupa usuario activo, tema, acceso a rotación de cajas y retorno -->
+            <span class="bg-brand-blue/10 text-brand-blue border border-brand-blue/20 px-4 py-2 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Muestra únicamente el nombre del usuario autenticado -->
+                <i class="fa-solid fa-user-shield mr-2 text-lg"></i> <%= user.name %> <!-- Renderiza el nombre sin exponer el rol -->
+            </span> <!-- Cierra insignia de usuario -->
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition"> <!-- Alterna entre modo claro y oscuro -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Icono dinámico del tema -->
+            </button> <!-- Cierra botón de tema -->
+            
+            <a href="/admin/assignments" class="px-4 py-2 rounded-lg bg-amber-100 text-amber-700 font-bold text-sm hover:bg-amber-200 transition flex items-center shadow-sm"> <!-- Acceso rápido para asignar turnos de caja al personal habilitado -->
+                <i class="fa-solid fa-calendar-check mr-2"></i> Asignar Cajas <!-- Etiqueta de acción -->
+            </a> <!-- Cierra enlace de asignaciones -->
+
+            <a href="/admin" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition flex items-center"> <!-- Permite volver al tablero principal -->
+                <i class="fa-solid fa-house mr-2"></i> Volver al inicio <!-- Etiqueta de retorno -->
+            </a> <!-- Cierra enlace de retorno -->
+        </div> <!-- Cierra grupo derecho -->
+    </nav> <!-- Cierra barra superior -->
+
+    <main class="max-w-7xl mx-auto px-6 py-8"> <!-- Centra y limita el ancho del contenido principal -->
+        
+        <% if (typeof estado !== 'undefined' && estado) { %> <!-- Evalúa de forma segura si el backend envió estado de retroalimentación -->
+            <div id="status-alert" class="mb-6 p-4 rounded-xl text-sm font-bold border flex items-center justify-between shadow-sm transition-opacity duration-500 <%= estado.includes('error') || estado.includes('no-') || estado.includes('registrado') || estado.includes('invalidos') ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400' : 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400' %>"> <!-- Adapta paleta verde o roja y prepara cierre automático de 4 segundos -->
+                <div> <!-- Contenedor del mensaje -->
+                    <i class="fa-solid <%= estado.includes('error') || estado.includes('no-') || estado.includes('registrado') || estado.includes('invalidos') ? 'fa-circle-exclamation' : 'fa-circle-check' %> mr-2"></i> <!-- Icono acorde al tipo de resultado -->
+                    <% if (estado === 'creado') { %>Usuario creado exitosamente.<% } %> <!-- Confirma alta -->
+                    <% if (estado === 'actualizado') { %>Usuario actualizado correctamente.<% } %> <!-- Confirma edición -->
+                    <% if (estado === 'eliminado') { %>Usuario eliminado del sistema.<% } %> <!-- Confirma baja -->
+                    <% if (estado === 'correo-registrado') { %>Ese correo ya está registrado.<% } %> <!-- Advierte duplicidad de correo -->
+                    <% if (estado === 'no-puedes-eliminarte') { %>No puedes eliminar tu propia cuenta.<% } %> <!-- Protege sesión activa del administrador -->
+                    <% if (estado === 'no-encontrado') { %>Usuario no encontrado.<% } %> <!-- Advierte registro inexistente -->
+                    <% if (estado === 'password-no-coincide') { %>Las contraseñas no coinciden.<% } %> <!-- Advierte discrepancia de clave -->
+                    <% if (estado === 'datos-invalidos') { %>Revisa los datos ingresados.<% } %> <!-- Advierte error de validación -->
+                </div> <!-- Cierra texto -->
+                <button onclick="this.parentElement.remove()" class="text-xs font-bold px-2 py-1 hover:opacity-75">&times;</button> <!-- Permite descartar manualmente antes de los 4 segundos -->
+            </div> <!-- Cierra banner de alerta -->
+        <% } %> <!-- Finaliza bloque de alertas -->
+
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"> <!-- Alinea encabezado descriptivo con tarjetas estadísticas de plantilla -->
+            <div> <!-- Título y descripción -->
+                <h1 class="text-3xl font-black text-slate-800 dark:text-white flex items-center"> <!-- Encabezado principal -->
+                    <i class="fa-solid fa-users-gear text-brand-blue mr-3"></i> Usuarios Registrados <!-- Icono de gestión de personal -->
+                </h1> <!-- Cierra título -->
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Crea, modifica, asigna roles de acceso y gestiona credenciales de seguridad.</p> <!-- Clarifica alcance operativo -->
+            </div> <!-- Cierra bloque izquierdo -->
+            <div class="flex gap-3 text-center"> <!-- Resume distribución de cuentas y cajeros rotativos -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-2 shadow-sm min-w-[120px]"> <!-- KPI 1: Total usuarios -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Total Usuarios</p> <!-- Etiqueta -->
+                    <p class="text-2xl font-black text-brand-blue"><%= users.length %></p> <!-- Conteo total -->
+                </div> <!-- Cierra KPI 1 -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-2 shadow-sm min-w-[120px]"> <!-- KPI 2: Administradores -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Administradores</p> <!-- Etiqueta -->
+                    <p class="text-2xl font-black text-red-500"><%= users.filter(u => u.role === 'administrador').length %></p> <!-- Cuenta perfiles con privilegios totales -->
+                </div> <!-- Cierra KPI 2 -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-2 shadow-sm min-w-[120px]"> <!-- KPI 3: Rotación de caja -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Rolan Caja</p> <!-- Etiqueta -->
+                    <p class="text-2xl font-black text-amber-500"><%= users.filter(u => Number(u.puede_rolar_caja) === 1 || u.puede_rolar_caja === true).length %></p> <!-- Cuenta personal habilitado para cubrir cajas -->
+                </div> <!-- Cierra KPI 3 -->
+            </div> <!-- Cierra bloque de KPIs -->
+        </div> <!-- Cierra encabezado superior -->
+
+        <div class="flex flex-col lg:flex-row gap-8"> <!-- Divide la pantalla en formulario de alta (1/3) y directorio filtrable (2/3) -->
+            <!-- FORMULARIO -->
+            <div class="w-full lg:w-1/3"> <!-- Columna izquierda para registro rápido -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 sticky top-24"> <!-- Fija tarjeta al hacer scroll -->
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 dark:border-slate-700 pb-4"> <!-- Cabecera del formulario -->
+                        <div class="w-12 h-12 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center text-xl"> <!-- Círculo de icono -->
+                            <i class="fa-solid fa-user-plus"></i> <!-- Icono de nuevo usuario -->
+                        </div> <!-- Cierra círculo -->
+                        <div> <!-- Título y subtítulo -->
+                            <h2 class="font-black text-lg text-slate-800 dark:text-white">Nuevo Usuario</h2> <!-- Acción -->
+                            <p class="text-xs text-slate-500 font-semibold">Registra o actualiza accesos</p> <!-- Subtítulo -->
+                        </div> <!-- Cierra textos -->
+                    </div> <!-- Cierra cabecera -->
+
+                    <form action="/admin/users" method="POST" id="createForm" class="space-y-4"> <!-- Envía alta de nuevo usuario por POST -->
+                        <div> <!-- Campo nombre -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Nombre del Usuario <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                            <div class="relative"> <!-- Contenedor relativo para icono -->
+                                <i class="fa-solid fa-user input-icon"></i> <!-- Icono persona -->
+                                <input type="text" name="name" required placeholder="Ej. Franco, Melani..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-sm input-field focus:outline-none focus:ring-2 focus:ring-brand-blue transition"> <!-- Entrada de nombre -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra campo nombre -->
+
+                        <div> <!-- Campo correo institucional -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Correo Electrónico <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                            <div class="relative flex items-center w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus-within:ring-2 focus-within:ring-brand-blue transition overflow-hidden"> <!-- Combina prefijo editable y dominio corporativo fijo -->
+                                <i class="fa-solid fa-envelope absolute left-4 text-slate-400"></i> <!-- Icono correo -->
+                                <input type="text" id="email_prefix" required placeholder="usuario" class="w-full bg-transparent py-2.5 pl-11 pr-2 text-sm outline-none"> <!-- Captura solo el identificador previo a @snacks.com -->
+                                <span class="pr-4 text-slate-400 font-bold text-sm select-none">@snacks.com</span> <!-- Estandariza dominio interno del negocio -->
+                            </div> <!-- Cierra caja compuesta -->
+                            <input type="hidden" name="email" id="email_full"> <!-- Almacena el correo completo concatenado antes de enviar -->
+                        </div> <!-- Cierra campo correo -->
+
+                        <div> <!-- Campo contraseña -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Contraseña <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                            <div class="relative"> <!-- Contenedor relativo para iconos -->
+                                <i class="fa-solid fa-key input-icon"></i> <!-- Icono llave -->
+                                <input type="password" name="password" required minlength="6" autocomplete="new-password" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-sm input-field focus:outline-none focus:ring-2 focus:ring-brand-blue transition"> <!-- Exige mínimo 6 caracteres y evita autocompletado -->
+                                <i class="fa-solid fa-eye absolute right-3 top-3 text-slate-400 cursor-pointer hover:text-slate-600 toggle-pass"></i> <!-- Permite inspeccionar clave para evitar errores de captura -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra campo contraseña -->
+
+                        <div> <!-- Campo confirmar contraseña -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Verificar Contraseña <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                            <div class="relative"> <!-- Contenedor relativo -->
+                                <i class="fa-solid fa-lock input-icon"></i> <!-- Icono candado -->
+                                <input type="password" name="password2" required minlength="6" autocomplete="new-password" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-sm input-field focus:outline-none focus:ring-2 focus:ring-brand-blue transition"> <!-- Permite verificar coincidencia exacta -->
+                                <i class="fa-solid fa-eye absolute right-3 top-3 text-slate-400 cursor-pointer hover:text-slate-600 toggle-pass"></i> <!-- Alternador de visibilidad -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra campo verificación -->
+
+                        <div> <!-- Campo rol operativo -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Rol del Sistema <span class="text-red-500">*</span></label> <!-- Define módulos permitidos al iniciar sesión -->
+                            <div class="relative"> <!-- Contenedor relativo -->
+                                <i class="fa-solid fa-briefcase input-icon"></i> <!-- Icono puesto -->
+                                <select name="role" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-sm input-field focus:outline-none focus:ring-2 focus:ring-brand-blue transition cursor-pointer appearance-none"> <!-- Restringe a roles reconocidos por el middleware de autorización -->
+                                    <option value="cajero">Cajero (Ventas y Comandas)</option> <!-- Perfil punto de venta -->
+                                    <option value="cocina">Cocina (KDS Monitor)</option> <!-- Perfil pantalla de preparación -->
+                                    <option value="recepcion">Recepción (Entrega y Mesas)</option> <!-- Perfil entrega y comedor -->
+                                    <option value="eventos">Eventos (Rentas)</option> <!-- Perfil banquetes y contratos -->
+                                    <option value="brincolines">Brincolines (Inventario)</option> <!-- Perfil renta de inflables -->
+                                    <option value="finanzas">Finanzas (Cortes y Reportes)</option> <!-- Perfil contable -->
+                                    <option value="administrador">Administrador (Acceso Total)</option> <!-- Perfil superusuario -->
+                                </select> <!-- Cierra selector de rol -->
+                                <i class="fa-solid fa-chevron-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i> <!-- Flecha decorativa -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra campo rol -->
+
+                        <!-- SWITCH ROTACIÓN DE CAJAS -->
+                        <div class="bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3"> <!-- Habilita elegibilidad en el calendario de asignación de cajas -->
+                            <div> <!-- Descripción del permiso -->
+                                <p class="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5"> <!-- Título -->
+                                    <i class="fa-solid fa-rotate text-amber-500"></i> ¿Participa en rotación de cajas? <!-- Icono de rotación -->
+                                </p> <!-- Cierra título -->
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Actívalo para incluirlo en el rol de Caja Snacks, Eventos y Brincolines.</p> <!-- Explica impacto operativo -->
+                            </div> <!-- Cierra textos -->
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0"> <!-- Interruptor visual accesible -->
+                                <input type="checkbox" name="puede_rolar_caja" value="1" class="sr-only peer"> <!-- Checkbox oculto controlado por peer -->
+                                <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div> <!-- Pista animada del switch -->
+                            </label> <!-- Cierra interruptor -->
+                        </div> <!-- Cierra bloque de rotación -->
+
+                        <button type="submit" class="w-full bg-brand-blue hover:bg-blue-700 text-white font-black py-3 rounded-xl transition shadow-md mt-4 flex justify-center items-center"> <!-- Envía formulario -->
+                            <i class="fa-solid fa-user-plus mr-2"></i> Crear Usuario <!-- Etiqueta de botón -->
+                        </button> <!-- Cierra botón submit -->
+                    </form> <!-- Cierra formulario de creación -->
+                </div> <!-- Cierra tarjeta lateral -->
+            </div> <!-- Cierra columna izquierda -->
+
+            <!-- TABLA -->
+            <div class="w-full lg:w-2/3 space-y-4"> <!-- Columna derecha con buscador, filtros por rol y tabla -->
+                
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row gap-3"> <!-- Barra de búsqueda y pestañas rápidas de filtrado -->
+                    <div class="relative flex-1"> <!-- Buscador textual -->
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-3 text-slate-400"></i> <!-- Icono lupa -->
+                        <input type="text" id="search-input" onkeyup="filterTable()" placeholder="Buscar por nombre o correo..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-11 pr-4 py-2 text-sm focus:outline-none focus:border-brand-blue transition"> <!-- Filtra filas al instante -->
+                    </div> <!-- Cierra buscador -->
+                    <div class="flex bg-slate-100 dark:bg-slate-900 rounded-xl p-1 text-[11px] font-bold overflow-x-auto"> <!-- Filtros rápidos por puesto -->
+                        <button onclick="filterRole('todos', this)" class="role-btn px-3 py-1.5 rounded-lg bg-slate-800 text-white transition whitespace-nowrap">Todos</button> <!-- Muestra plantilla completa -->
+                        <button onclick="filterRole('administrador', this)" class="role-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition whitespace-nowrap">Admin</button> <!-- Filtra administradores -->
+                        <button onclick="filterRole('cajero', this)" class="role-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition whitespace-nowrap">Cajero</button> <!-- Filtra cajeros -->
+                        <button onclick="filterRole('cocina', this)" class="role-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition whitespace-nowrap">Cocina</button> <!-- Filtra cocina -->
+                        <button onclick="filterRole('recepcion', this)" class="role-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition whitespace-nowrap">Recepción</button> <!-- Filtra recepción -->
+                    </div> <!-- Cierra pestañas de rol -->
+                </div> <!-- Cierra barra de filtrado -->
+
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden"> <!-- Contenedor de tabla de usuarios -->
+                    <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50"> <!-- Cabecera de tabla -->
+                        <h3 class="font-black text-slate-800 dark:text-white">Directorio de Usuarios de Acceso</h3> <!-- Título -->
+                        <span class="bg-blue-100 text-brand-blue text-xs font-bold px-3 py-1 rounded-full"><%= users.length %> Usuarios</span> <!-- Contador total -->
+                    </div> <!-- Cierra cabecera -->
+                    
+                    <div class="overflow-x-auto"> <!-- Permite desplazamiento horizontal en pantallas compactas -->
+                        <table class="w-full text-left text-sm"> <!-- Tabla de cuentas activas -->
+                            <thead class="text-[10px] uppercase text-slate-400 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700"> <!-- Encabezados -->
+                                <tr> <!-- Fila de títulos -->
+                                    <th class="px-4 py-3 font-bold">Nombre / Usuario</th> <!-- Columna nombre -->
+                                    <th class="px-4 py-3 font-bold">Correo Electrónico</th> <!-- Columna correo -->
+                                    <th class="px-4 py-3 font-bold">Rol / Rotación</th> <!-- Columna perfil y asignación -->
+                                    <th class="px-4 py-3 font-bold text-right">Acciones</th> <!-- Columna edición/eliminación -->
+                                </tr> <!-- Cierra fila -->
+                            </thead> <!-- Cierra thead -->
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-700"> <!-- Cuerpo de registros -->
+                                <% users.forEach(u => { // Asigna colores distintivos por rol y detecta si tiene caja asignada actualmente
+                                    const roleColors = { // Mapa cromático por perfil operativo
+                                        administrador: 'bg-red-500 text-white',
+                                        cajero: 'bg-emerald-500 text-white',
+                                        cocina: 'bg-amber-500 text-white',
+                                        recepcion: 'bg-purple-500 text-white',
+                                        eventos: 'bg-pink-500 text-white',
+                                        brincolines: 'bg-blue-500 text-white',
+                                        finanzas: 'bg-gray-800 text-white'
+                                    }; // Cierra mapa de colores
+                                    const roleColor = roleColors[u.role] || 'bg-slate-400 text-white'; // Respaldo gris si surge un rol nuevo
+                                    const isAssigned = u.register_name ? true : false; // Verifica si cubre una caja específica en turno
+                                    const badgeColor = isAssigned ? 'bg-amber-500 text-white' : roleColor; // Destaca en ámbar cuando tiene caja asignada
+                                    const badgeText = isAssigned ? u.register_name : u.role; // Muestra nombre de caja asignada o rol base
+                                    const canRotate = Number(u.puede_rolar_caja) === 1 || u.puede_rolar_caja === true; // Normaliza bandera booleana/numérica de rotación
+                                %> <!-- Cierra preparación de fila -->
+                                    <tr class="user-row hover:bg-slate-50 dark:hover:bg-slate-800/50 transition" data-name="<%= u.name.toLowerCase() %>" data-email="<%= u.email.toLowerCase() %>" data-role="<%= u.role %>"> <!-- Indexa atributos en minúsculas para filtrado instantáneo en cliente -->
+                                        <td class="px-4 py-3 flex items-center gap-3"> <!-- Avatar con inicial y nombre -->
+                                            <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center font-black text-xs"> <!-- Círculo de inicial -->
+                                                <%= u.name.charAt(0).toUpperCase() %> <!-- Primera letra en mayúscula -->
+                                            </div> <!-- Cierra avatar -->
+                                            <span class="font-bold text-slate-800 dark:text-white"><%= u.name %></span> <!-- Nombre completo -->
+                                        </td> <!-- Cierra celda nombre -->
+                                        <td class="px-4 py-3 text-slate-500 dark:text-slate-400 font-medium"><%= u.email %></td> <!-- Correo institucional -->
+                                        <td class="px-4 py-3"> <!-- Insignias de rol y elegibilidad de rotación -->
+                                            <div class="flex flex-wrap items-center gap-1.5"> <!-- Agrupa etiquetas -->
+                                                <span class="inline-block px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wide <%= badgeColor %>"> <!-- Insignia principal -->
+                                                    <%= badgeText %> <!-- Texto de rol o caja -->
+                                                </span> <!-- Cierra insignia -->
+                                                <% if (canRotate) { %> <!-- Muestra etiqueta secundaria si participa en rotación -->
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30" title="Participa en rotación de cajas"> <!-- Indicador de rotación -->
+                                                        <i class="fa-solid fa-rotate mr-1"></i> Rota Caja <!-- Etiqueta -->
+                                                    </span> <!-- Cierra indicador -->
+                                                <% } %> <!-- Cierra condición de rotación -->
+                                            </div> <!-- Cierra contenedor de insignias -->
+                                        </td> <!-- Cierra celda rol -->
+                                        <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap"> <!-- Botones de edición y eliminación -->
+                                            <button type="button" class="btn-edit px-3 py-1.5 rounded-lg border border-blue-200 text-brand-blue bg-blue-50 hover:bg-blue-100 dark:bg-transparent dark:border-blue-500/30 dark:hover:bg-blue-500/20 text-xs font-bold transition"
+                                                data-id="<%= u.id %>" 
+                                                data-name="<%= u.name %>" 
+                                                data-email="<%= u.email %>" 
+                                                data-role="<%= u.role %>"
+                                                data-puede-rolar="<%= canRotate ? '1' : '0' %>"> <!-- Almacena datos en data-attributes para poblar el modal sin petición extra -->
+                                                Editar <!-- Etiqueta -->
+                                            </button> <!-- Cierra botón editar -->
+                                            
+                                            <% if (Number(u.id) !== Number(user.id)) { %> <!-- Oculta el botón eliminar sobre la cuenta propia para evitar auto-bloqueo -->
+                                                <a href="/admin/users/<%= u.id %>/delete" onclick="return confirm('¿Eliminar permanentemente a <%= u.name %>?')" class="inline-block px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 dark:bg-transparent dark:border-red-500/30 dark:hover:bg-red-500/20 text-xs font-bold transition"> <!-- Solicita confirmación antes de borrar la cuenta -->
+                                                    Eliminar <!-- Etiqueta -->
+                                                </a> <!-- Cierra enlace eliminar -->
+                                            <% } %> <!-- Cierra protección de cuenta propia -->
+                                        </td> <!-- Cierra celda acciones -->
+                                    </tr> <!-- Cierra fila de usuario -->
+                                <% }) %> <!-- Finaliza iteración de usuarios -->
+                            </tbody> <!-- Cierra tbody -->
+                        </table> <!-- Cierra tabla -->
+                    </div> <!-- Cierra contenedor responsivo -->
+                </div> <!-- Cierra tarjeta de tabla -->
+            </div> <!-- Cierra columna derecha -->
+        </div> <!-- Cierra disposición principal -->
+    </main> <!-- Cierra contenido principal -->
+
+    <!-- MODAL EDITAR -->
+    <div id="editModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm"> <!-- Superposición modal centrada para editar credenciales sin abandonar la página -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col"> <!-- Caja del diálogo modal -->
+            <div class="bg-brand-blue text-white p-4 flex justify-between items-center"> <!-- Cabecera del modal -->
+                <h3 class="font-bold text-lg flex items-center"><i class="fa-solid fa-user-pen mr-2"></i> Editar Usuario</h3> <!-- Título -->
+                <button type="button" onclick="closeModal()" class="hover:text-blue-200 text-xl"><i class="fa-solid fa-xmark"></i></button> <!-- Botón cerrar -->
+            </div> <!-- Cierra cabecera -->
+            
+            <form id="editForm" method="POST" class="p-6 space-y-4"> <!-- Acción dinámica asignada por JS según el ID seleccionado -->
+                <div> <!-- Campo editar nombre -->
+                    <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Nombre</label> <!-- Etiqueta -->
+                    <input type="text" id="editName" name="name" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-brand-blue"> <!-- Entrada de nombre -->
+                </div> <!-- Cierra campo nombre -->
+                
+                <div> <!-- Campo editar correo -->
+                    <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Correo</label> <!-- Etiqueta -->
+                    <div class="relative flex items-center w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus-within:ring-2 focus-within:ring-brand-blue transition overflow-hidden"> <!-- Mantiene dominio @snacks.com fijo -->
+                        <i class="fa-solid fa-envelope absolute left-3 text-slate-400"></i> <!-- Icono -->
+                        <input type="text" id="editEmailPrefix" required class="w-full bg-transparent py-2 pl-10 pr-2 text-sm outline-none"> <!-- Prefijo editable -->
+                        <span class="pr-3 text-slate-400 font-bold text-sm select-none">@snacks.com</span> <!-- Dominio fijo -->
+                    </div> <!-- Cierra caja compuesta -->
+                    <input type="hidden" name="email" id="editEmailFull"> <!-- Correo completo enviado al servidor -->
+                </div> <!-- Cierra campo correo -->
+
+                <div> <!-- Campo editar rol -->
+                    <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Rol</label> <!-- Etiqueta -->
+                    <select id="editRole" name="role" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-brand-blue cursor-pointer"> <!-- Selector de rol -->
+                        <option value="cajero">Cajero</option>
+                        <option value="cocina">Cocina</option>
+                        <option value="recepcion">Recepción</option>
+                        <option value="eventos">Eventos</option>
+                        <option value="brincolines">Brincolines</option>
+                        <option value="finanzas">Finanzas</option>
+                        <option value="administrador">Administrador</option>
+                    </select> <!-- Cierra selector -->
+                </div> <!-- Cierra campo rol -->
+
+                <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-lg border border-slate-100 dark:border-slate-700"> <!-- Permite restablecer contraseña solo si se ingresa una nueva -->
+                    <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Nueva Contraseña <span class="text-slate-400 font-normal">(Opcional)</span></label> <!-- Indica que es opcional -->
+                    <input type="password" id="editPassword" name="password" minlength="6" autocomplete="new-password" placeholder="Dejar en blanco para no cambiar" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-brand-blue"> <!-- Conserva contraseña actual si queda vacío -->
+                </div> <!-- Cierra bloque contraseña -->
+
+                <!-- SWITCH ROTACIÓN DEBAJO DE NUEVA CONTRASEÑA -->
+                <div class="bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3"> <!-- Permite activar o desactivar participación en cajas rotativas -->
+                    <div> <!-- Descripción -->
+                        <p class="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5"> <!-- Título -->
+                            <i class="fa-solid fa-rotate text-amber-500"></i> ¿Participa en rotación de cajas? <!-- Icono -->
+                        </p> <!-- Cierra título -->
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Permite rolar entre Caja Snacks, Eventos y Brincolines.</p> <!-- Subtítulo -->
+                    </div> <!-- Cierra textos -->
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0"> <!-- Interruptor -->
+                        <input type="checkbox" id="editPuedeRolar" name="puede_rolar_caja" value="1" class="sr-only peer"> <!-- Checkbox -->
+                        <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div> <!-- Pista visual -->
+                    </label> <!-- Cierra interruptor -->
+                </div> <!-- Cierra bloque rotación -->
+                
+                <div class="pt-4 flex gap-3"> <!-- Botones de acción del modal -->
+                    <button type="button" onclick="closeModal()" class="w-1/2 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition">Cancelar</button> <!-- Cierra sin guardar -->
+                    <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-brand-blue text-white font-bold text-sm hover:bg-blue-700 transition shadow-md">Guardar Cambios</button> <!-- Envía actualización -->
+                </div> <!-- Cierra pie del modal -->
+            </form> <!-- Cierra formulario de edición -->
+        </div> <!-- Cierra caja modal -->
+    </div> <!-- Cierra overlay modal -->
+
+    <script> // Controla alertas temporales de 4s, tema oscuro, contraseñas, correos, modal y filtros
+        // 0. Cierre automático de alerta de estado en 4 segundos y limpieza de URL
+        const statusAlert = document.getElementById('status-alert'); // Localiza banner de estado si existe
+        if (statusAlert) { // Ejecuta temporizador solo cuando hay mensaje activo
+            setTimeout(() => { // Programa desvanecimiento tras 4 segundos
+                statusAlert.style.opacity = '0'; // Suaviza salida visual
+                setTimeout(() => statusAlert.remove(), 500); // Elimina del DOM al completar animación
+            }, 4000); // Duración exacta de 4000 ms
+        } // Cierra temporizador
+
+        const currentUrl = new URL(window.location.href); // Analiza URL actual
+        if (currentUrl.searchParams.has('estado')) { // Verifica si contiene parámetro temporal
+            currentUrl.searchParams.delete('estado'); // Elimina ?estado= para evitar que reaparezca al recargar
+            window.history.replaceState({}, document.title, currentUrl.pathname + currentUrl.search); // Actualiza historial sin recargar
+        } // Cierra limpieza de URL
+
+        // 1. Modo Oscuro
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón de tema
+        const themeIcon = document.getElementById('theme-icon'); // Icono indicador
+        if (document.documentElement.classList.contains('dark')) { // Sincroniza icono inicial en modo oscuro
+            themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia luna por sol
+            themeIcon.classList.add('text-yellow-400'); // Colorea sol
+        } // Cierra sincronización inicial
+        themeToggleBtn.addEventListener('click', () => { // Alterna y guarda preferencia en localStorage
+            document.documentElement.classList.toggle('dark'); // Invierte clase dark
+            if (document.documentElement.classList.contains('dark')) { // Rama oscura
+                localStorage.setItem('theme', 'dark'); // Persiste modo oscuro
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Muestra sol
+                themeIcon.classList.add('text-yellow-400'); // Aplica amarillo
+            } else { // Rama clara
+                localStorage.setItem('theme', 'light'); // Persiste modo claro
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Muestra luna
+                themeIcon.classList.remove('text-yellow-400'); // Retira amarillo
+            } // Cierra alternancia
+        }); // Cierra listener de tema
+
+        // 2. Ver / Ocultar Contraseña
+        document.querySelectorAll('.toggle-pass').forEach(icon => { // Vincula cada icono de ojo con su campo de contraseña adyacente
+            icon.addEventListener('click', function() { // Alterna tipo password/text al hacer clic
+                const input = this.previousElementSibling; // Obtiene el input inmediatamente anterior
+                if (input.type === 'password') { // Si está oculta, la muestra
+                    input.type = 'text'; // Revela caracteres
+                    this.classList.replace('fa-eye', 'fa-eye-slash'); // Cambia icono a ojo tachado
+                } else { // Si está visible, la oculta
+                    input.type = 'password'; // Enmascara caracteres
+                    this.classList.replace('fa-eye-slash', 'fa-eye'); // Restaura icono de ojo
+                } // Cierra alternancia
+            }); // Cierra listener de clic
+        }); // Cierra iteración de iconos
+
+        // 3. Formulario de Creación: Evitar @snacks.com duplicado
+        document.getElementById('createForm').addEventListener('submit', function(e) { // Normaliza correo antes de enviar el alta
+            let prefix = document.getElementById('email_prefix').value.trim(); // Limpia espacios accidentales
+            if(prefix.endsWith('@snacks.com')) { // Elimina dominio si el usuario lo escribió manualmente
+                prefix = prefix.replace('@snacks.com', ''); // Conserva solo el prefijo
+            } // Cierra limpieza de dominio
+            document.getElementById('email_full').value = prefix + '@snacks.com'; // Construye dirección final válida
+        }); // Cierra listener de envío
+
+        // 4. Lógica del Modal Editar
+        const editModal = document.getElementById('editModal'); // Referencia al modal
+        const editForm = document.getElementById('editForm'); // Referencia al formulario de edición
+        
+        document.querySelectorAll('.btn-edit').forEach(btn => { // Precarga datos del usuario seleccionado al abrir el modal
+            btn.addEventListener('click', function() { // Maneja clic en Editar
+                const id = this.dataset.id; // Obtiene ID del usuario
+                editForm.action = `/admin/users/${id}`; // Apunta acción del formulario al endpoint específico
+                
+                document.getElementById('editName').value = this.dataset.name; // Rellena nombre
+                
+                const email = this.dataset.email; // Lee correo completo
+                const prefix = email.split('@')[0]; // Extrae parte local antes de la arroba
+                document.getElementById('editEmailPrefix').value = prefix; // Rellena prefijo editable
+                
+                document.getElementById('editRole').value = this.dataset.role; // Selecciona rol actual
+                document.getElementById('editPuedeRolar').checked = this.dataset.puedeRolar === '1'; // Sincroniza estado del switch de rotación
+                document.getElementById('editPassword').value = ''; // Limpia contraseña para no sobrescribirla por error
+                
+                editModal.classList.remove('hidden'); // Muestra modal
+            }); // Cierra listener de botón
+        }); // Cierra iteración de botones editar
+
+        // Formulario de Edición @snacks.com
+        editForm.addEventListener('submit', function(e) { // Garantiza formato correcto del correo editado antes de enviar
+            let prefix = document.getElementById('editEmailPrefix').value.trim(); // Limpia espacios
+            if(prefix.endsWith('@snacks.com')) { // Evita duplicación de dominio
+                prefix = prefix.replace('@snacks.com', ''); // Extrae prefijo
+            } // Cierra validación
+            document.getElementById('editEmailFull').value = prefix + '@snacks.com'; // Asigna correo final
+        }); // Cierra listener de edición
+
+        function closeModal() { // Oculta el modal de edición
+            editModal.classList.add('hidden'); // Añade clase hidden
+        } // Cierra función
+
+        // Buscador y Filtros
+        let currentRoleFilter = 'todos'; // Conserva filtro de rol activo entre búsquedas textuales
+
+        function filterRole(role, btn) { // Filtra tabla por rol y resalta la pestaña seleccionada
+            currentRoleFilter = role; // Actualiza rol activo
+            document.querySelectorAll('.role-btn').forEach(b => { // Restablece estilo neutro en todas las pestañas
+                b.className = "role-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition whitespace-nowrap"; // Estilo inactivo
+            }); // Cierra reset de botones
+            btn.className = "role-btn px-3 py-1.5 rounded-lg bg-slate-800 text-white transition whitespace-nowrap"; // Destaca botón activo
+            filterTable(); // Aplica filtro combinado
+        } // Cierra filtro de rol
+
+        function filterTable() { // Combina búsqueda por texto y filtro por rol simultáneamente
+            const searchText = document.getElementById('search-input').value.toLowerCase(); // Normaliza texto buscado
+            const rows = document.querySelectorAll('.user-row'); // Obtiene todas las filas de usuarios
+
+            rows.forEach(row => { // Evalúa coincidencia en cada fila
+                const name = row.getAttribute('data-name'); // Nombre en minúsculas
+                const email = row.getAttribute('data-email'); // Correo en minúsculas
+                const role = row.getAttribute('data-role'); // Rol asignado
+                
+                const matchesSearch = name.includes(searchText) || email.includes(searchText); // Coincide con nombre o correo
+                const matchesRole = currentRoleFilter === 'todos' || role === currentRoleFilter; // Coincide con rol filtrado
+
+                if (matchesSearch && matchesRole) { // Muestra fila si cumple ambos criterios
+                    row.style.display = ''; // Visible
+                } else { // Oculta si no coincide
+                    row.style.display = 'none'; // Oculto
+                } // Cierra evaluación
+            }); // Cierra iteración de filas
+        } // Cierra filtrado de tabla
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

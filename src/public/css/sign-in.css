@@ -23,3 +23,9 @@ body {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
+
+.logo-snacks {
+  max-width: 200px;
+  height: auto;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+}

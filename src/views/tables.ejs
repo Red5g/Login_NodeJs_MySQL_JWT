@@ -1,0 +1,286 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con Flexbox, Grid y utilidades modernas -->
+<html lang="es" class="light"> <!-- Define idioma español y tema claro inicial antes de evaluar preferencias guardadas -->
+<head> <!-- Agrupa metadatos, configuraciones de diseño y fuentes antes de renderizar la interfaz -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de clientes o mensajes -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Garantiza escalado correcto en tabletas y pantallas de distintos tamaños -->
+    <title>Gestión de Mesas — Snacks & More</title> <!-- Identifica el catálogo administrativo de mesas en la pestaña del navegador -->
+    
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar tarjetas responsivas sin compilación previa -->
+    <script> // Extiende Tailwind con soporte de modo oscuro por clase y paleta corporativa
+        tailwind.config = { // Define configuración personalizada del framework
+            darkMode: 'class', // Controla el tema oscuro mediante clase explícita en <html>
+            theme: { // Personaliza tokens visuales
+                extend: { // Mantiene utilidades base de Tailwind
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }, // Estandariza la tipografía principal del sistema
+                    colors: { brand: { blue: '#2563eb', dark: '#0f172a', card: '#1e293b' } } // Centraliza colores de marca
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración de Tailwind
+    </script> <!-- Cierra script de configuración -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa grosores tipográficos para diferenciar métricas, números de mesa y estados -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para capacidad, estados de ocupación y acciones -->
+    
+    <script> // Restaura el tema elegido antes del primer pintado para evitar destellos blancos
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Evalúa preferencia guardada o del sistema operativo
+            document.documentElement.classList.add('dark'); // Activa modo oscuro inmediatamente
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura ausencia de clase dark
+        } // Cierra evaluación inicial de tema
+    </script> <!-- Cierra script de tema -->
+    <style> /* Define posicionamiento preciso para iconos incrustados dentro de campos de formulario */
+        .input-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #94a3b8; } /* Centra verticalmente el icono a la izquierda del input */
+        .input-field { padding-left: 2.75rem; } /* Reserva espacio izquierdo para que el texto escrito no se superponga al icono */
+    </style> <!-- Cierra estilos personalizados -->
+</head> <!-- Cierra cabecera del documento -->
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen"> <!-- Establece altura mínima completa y transiciones suaves entre modos -->
+
+    <!-- NAVBAR SUPERIOR -->
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-3 flex justify-between items-center sticky top-0 z-50 shadow-sm"> <!-- Mantiene fija la barra de navegación al desplazarse por muchas mesas -->
+        <div class="flex items-center gap-4"> <!-- Agrupa logotipo y título descriptivo del módulo -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Provee fondo blanco para preservar los colores originales del logo -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Identidad visual del establecimiento -->
+            </div> <!-- Cierra contenedor de logotipo -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4 hidden md:block"> <!-- Separa marca del encabezado del módulo en pantallas medianas o mayores -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">CONFIGURACIÓN DE MESAS</h1> <!-- Comunica el propósito administrativo de la vista -->
+                <p class="text-[13px] text-slate-400 uppercase tracking-wider">Catálogo de Mesas, Zonas y Capacidad del Local</p> <!-- Resume los parámetros configurables -->
+            </div> <!-- Cierra bloque de título -->
+        </div> <!-- Cierra grupo izquierdo -->
+
+        <div class="flex items-center gap-3"> <!-- Agrupa selector de tema, usuario activo y retorno al inicio -->
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition"> <!-- Permite alternar brillo según iluminación del establecimiento -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Refleja el tema alternativo disponible -->
+            </button> <!-- Cierra botón de tema -->
+
+            <div class="flex items-center gap-2 ml-2 border-l border-slate-200 dark:border-slate-700 pl-4"> <!-- Separa controles visuales de sesión y navegación -->
+                <div class="bg-brand-blue text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center shadow-sm"> <!-- Identifica al usuario activo sin exponer etiquetas innecesarias -->
+                    <i class="fa-solid fa-user-tie mr-2"></i> <%= typeof user !== 'undefined' && user && user.name ? user.name : 'Administrador' %> <!-- Muestra el nombre de usuario si existe en la vista o respaldo seguro -->
+                </div> <!-- Cierra insignia de usuario -->
+                <a href="/admin" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition flex items-center"> <!-- Permite regresar directamente al tablero principal -->
+                    <i class="fa-solid fa-house mr-2"></i> Volver al inicio <!-- Etiqueta de retorno -->
+                </a> <!-- Cierra enlace de retorno -->
+            </div> <!-- Cierra grupo derecho -->
+        </div> <!-- Cierra barra de controles -->
+    </nav> <!-- Cierra barra de navegación -->
+
+    <main class="max-w-7xl mx-auto px-6 py-8"> <!-- Centra y limita el ancho del contenido principal -->
+        
+        <!-- CONTENEDOR DE ALERTAS DINÁMICAS -->
+        <div id="alert-container" class="mb-6 hidden"> <!-- Reserva espacio superior para notificaciones temporales de 4 segundos -->
+            <!-- El contenido se inyecta por JavaScript -->
+        </div> <!-- Cierra contenedor de alertas -->
+
+        <!-- ENCABEZADO Y ESTADÍSTICAS -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"> <!-- Alinea título del módulo con métricas globales del comedor -->
+            <div> <!-- Título y descripción -->
+                <h1 class="text-3xl font-black text-slate-800 dark:text-white flex items-center"> <!-- Encabezado principal -->
+                    <i class="fa-solid fa-chair text-amber-600 mr-3"></i> Control de Mesas <!-- Icono alusivo al mobiliario de comedor -->
+                </h1> <!-- Cierra título -->
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Administra la cantidad y capacidad de las mesas del restaurante.</p> <!-- Clarifica alcance operativo -->
+            </div> <!-- Cierra bloque izquierdo -->
+            
+            <div class="flex gap-3 text-center"> <!-- Presenta indicadores rápidos de aforo instalado -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-2 shadow-sm min-w-[110px]"> <!-- Tarjeta conteo de mesas -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Total Mesas</p> <!-- Etiqueta métrica -->
+                    <p class="text-2xl font-black text-brand-blue"><%= tables.length %></p> <!-- Calcula total de mesas registradas -->
+                </div> <!-- Cierra tarjeta mesas -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-2 shadow-sm min-w-[110px]"> <!-- Tarjeta capacidad total -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Capacidad Sillas</p> <!-- Etiqueta métrica -->
+                    <p class="text-2xl font-black text-purple-500"><%= tables.reduce((acc, t) => acc + t.capacity, 0) %></p> <!-- Suma capacidad de comensales de todas las mesas -->
+                </div> <!-- Cierra tarjeta sillas -->
+            </div> <!-- Cierra bloque de métricas -->
+        </div> <!-- Cierra encabezado superior -->
+
+        <div class="flex flex-col lg:flex-row gap-8"> <!-- Divide la pantalla en formulario de alta (1/3) y catálogo visual de mesas (2/3) -->
+            
+            <!-- COLUMNA IZQUIERDA: FORMULARIO AGREGAR MESA -->
+            <div class="w-full lg:w-1/3"> <!-- Mantiene el formulario accesible a la izquierda en escritorio -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 sticky top-24"> <!-- Fija la tarjeta al hacer scroll para registrar varias mesas seguidas -->
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 dark:border-slate-700 pb-4"> <!-- Encabezado del formulario -->
+                        <div class="w-12 h-12 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center text-xl"> <!-- Insignia visual -->
+                            <i class="fa-solid fa-plus"></i> <!-- Icono de alta -->
+                        </div> <!-- Cierra círculo de icono -->
+                        <div> <!-- Título y subtítulo -->
+                            <h2 class="font-black text-lg text-slate-800 dark:text-white">Agregar Mesa</h2> <!-- Acción del formulario -->
+                            <p class="text-xs text-slate-500 font-semibold">Registra o amplía la capacidad</p> <!-- Descripción breve -->
+                        </div> <!-- Cierra textos -->
+                    </div> <!-- Cierra cabecera de tarjeta -->
+
+                    <form action="/admin/tables" method="POST" class="space-y-5"> <!-- Envía nueva mesa al servidor mediante POST -->
+                        <div> <!-- Campo identificador numérico -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Número / Identificador <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                            <div class="relative"> <!-- Contenedor relativo para prefijo # -->
+                                <span class="input-icon font-bold">#</span> <!-- Símbolo numérico visual -->
+                                <input type="number" name="number" min="1" required placeholder="Ej. 13" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-sm input-field focus:outline-none focus:ring-2 focus:ring-brand-blue transition"> <!-- Impide números negativos o cero -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra grupo número -->
+
+                        <div> <!-- Campo capacidad de comensales -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Capacidad (Personas) <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                            <div class="relative"> <!-- Contenedor relativo para iconos -->
+                                <i class="fa-solid fa-users input-icon"></i> <!-- Icono de personas -->
+                                <select name="capacity" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-sm input-field focus:outline-none focus:ring-2 focus:ring-brand-blue transition cursor-pointer appearance-none"> <!-- Estandariza capacidades estándar de mobiliario -->
+                                    <option value="2">2 Personas</option> <!-- Mesa pareja -->
+                                    <option value="4" selected>4 Personas</option> <!-- Capacidad estándar preseleccionada -->
+                                    <option value="6">6 Personas</option> <!-- Mesa mediana -->
+                                    <option value="8">8 Personas</option> <!-- Mesa grupal -->
+                                    <option value="10">10 Personas</option> <!-- Mesa grande -->
+                                    <option value="12">12 Personas</option> <!-- Mesa familiar amplia -->
+                                </select> <!-- Cierra selector -->
+                                <i class="fa-solid fa-chevron-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i> <!-- Flecha personalizada sin bloquear clics -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra grupo capacidad -->
+
+                        <button type="submit" class="w-full bg-brand-blue hover:bg-blue-700 text-white font-black py-3 rounded-xl transition shadow-md mt-4 flex justify-center items-center"> <!-- Ejecuta registro de mesa -->
+                            <i class="fa-solid fa-plus-circle mr-2"></i> Agregar Mesa <!-- Etiqueta del botón -->
+                        </button> <!-- Cierra botón submit -->
+                    </form> <!-- Cierra formulario -->
+                </div> <!-- Cierra tarjeta lateral -->
+            </div> <!-- Cierra columna izquierda -->
+
+            <!-- COLUMNA DERECHA: GRID DE MESAS -->
+            <div class="w-full lg:w-2/3"> <!-- Ocupa dos tercios en escritorio para visualizar múltiples mesas simultáneamente -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"> <!-- Cuadrícula responsiva de tarjetas de mesa -->
+                    <% tables.forEach(t => { // Evalúa cada mesa para asignar colores semánticos según su ocupación actual
+                        const isOcupada = t.order_id !== null; // Determina ocupación vinculada a una comanda activa
+                        
+                        let borderColor = 'border-slate-200 dark:border-slate-700'; // Borde neutro por defecto para mesa libre
+                        let badgeClass = 'bg-emerald-100 text-emerald-600 border border-emerald-200'; // Insignia verde para disponibilidad
+                        let badgeText = 'DISPONIBLE'; // Etiqueta de estado libre
+                        let iconColor = 'text-emerald-500 bg-emerald-50'; // Icono verde
+                        let cardBg = 'bg-white dark:bg-slate-800'; // Fondo estándar de tarjeta
+
+                        if (isOcupada) { // Sobrescribe paleta visual cuando la mesa tiene clientes activos
+                            borderColor = 'border-red-300 dark:border-red-500/50'; // Resalta borde rojo de alerta
+                            badgeClass = 'bg-red-100 text-red-600 border border-red-200'; // Insignia roja
+                            badgeText = 'OCUPADA'; // Etiqueta de ocupación
+                            iconColor = 'text-red-500 bg-red-50'; // Icono rojo
+                        } // Cierra evaluación de ocupación
+                    %> <!-- Cierra configuración visual de tarjeta -->
+                        <div class="<%= cardBg %> rounded-2xl p-5 border-2 <%= borderColor %> shadow-sm hover:shadow-md transition flex flex-col h-full"> <!-- Tarjeta individual de mesa con altura uniforme -->
+                            
+                            <!-- Badge -->
+                            <div class="flex justify-between items-start mb-4"> <!-- Muestra estatus actual en la esquina superior -->
+                                <span class="<%= badgeClass %> text-[10px] font-bold px-3 py-1 rounded-full flex items-center"> <!-- Pastilla de estado -->
+                                    <i class="fa-solid fa-circle text-[8px] mr-1.5"></i> <%= badgeText %> <!-- Punto indicador y texto -->
+                                </span> <!-- Cierra pastilla -->
+                            </div> <!-- Cierra fila superior -->
+
+                            <!-- Icono de Silla -->
+                            <div class="flex justify-center mb-3"> <!-- Centra ilustración vectorial de silla/mesa -->
+                                <div class="w-16 h-16 rounded-full <%= iconColor %> flex items-center justify-center text-3xl shadow-sm"> <!-- Círculo contenedor -->
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"> <!-- Icono SVG nítido a cualquier resolución -->
+                                        <path d="M7 11V7C7 5.89543 7.89543 5 9 5H15C16.1046 5 17 5.89543 17 7V11M7 11V13M17 11V13M7 11H5C4.44772 11 4 11.4477 4 12V15H20V12C20 11.4477 19.5523 11 19 11H17M7 11H17M6 15V19M18 15V19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/> <!-- Trazo de mobiliario -->
+                                    </svg> <!-- Cierra SVG -->
+                                </div> <!-- Cierra círculo -->
+                            </div> <!-- Cierra contenedor de icono -->
+
+                            <!-- Info -->
+                            <div class="text-center flex-1"> <!-- Centra número, capacidad y cliente actual -->
+                                <h3 class="font-black text-xl text-slate-800 dark:text-white">Mesa <%= t.number %></h3> <!-- Identificador visible de mesa -->
+                                <p class="text-xs text-slate-500 font-bold mt-1"><i class="fa-solid fa-users mr-1"></i> <%= t.capacity %> personas</p> <!-- Aforo máximo -->
+                                
+                                <% if (isOcupada) { %> <!-- Muestra quién ocupa la mesa solo cuando tiene orden activa -->
+                                    <p class="text-xs text-brand-blue font-bold mt-2"><i class="fa-solid fa-user mr-1"></i> <%= t.customer_name %></p> <!-- Nombre del titular -->
+                                <% } %> <!-- Cierra condición de cliente -->
+                            </div> <!-- Cierra bloque informativo -->
+
+                            <!-- Acciones (Solo Eliminar) -->
+                            <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-700 text-center"> <!-- Separa acción destructiva al pie de la tarjeta -->
+                                <a href="/admin/tables/<%= t.id %>/delete" onclick="return confirm('¿Eliminar Mesa <%= t.number %>?')" class="inline-block text-red-500 hover:text-red-700 font-bold text-sm transition"> <!-- Solicita confirmación para evitar bajas accidentales -->
+                                    <i class="fa-solid fa-trash mr-1"></i> Eliminar <!-- Enlace de eliminación -->
+                                </a> <!-- Cierra enlace -->
+                            </div> <!-- Cierra pie de tarjeta -->
+                        </div> <!-- Cierra tarjeta de mesa -->
+                    <% }) %> <!-- Finaliza iteración de mesas -->
+                </div> <!-- Cierra cuadrícula -->
+            </div> <!-- Cierra columna derecha -->
+        </div> <!-- Cierra disposición principal -->
+    </main> <!-- Cierra contenido principal -->
+
+    <!-- SCRIPTS -->
+    <script> // Controla alternancia de tema oscuro y notificaciones temporales de 4 segundos
+        // Modo Oscuro
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón alternador de tema
+        const themeIcon = document.getElementById('theme-icon'); // Icono indicador
+        if (document.documentElement.classList.contains('dark')) { // Sincroniza icono si cargó en modo oscuro
+            themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia luna por sol
+            themeIcon.classList.add('text-yellow-400'); // Colorea sol en amarillo
+        } // Cierra sincronización inicial
+        themeToggleBtn.addEventListener('click', () => { // Guarda preferencia visual en localStorage al hacer clic
+            document.documentElement.classList.toggle('dark'); // Invierte clase dark en raíz
+            if (document.documentElement.classList.contains('dark')) { // Rama modo oscuro
+                localStorage.setItem('theme', 'dark'); // Persiste modo oscuro
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Muestra sol
+                themeIcon.classList.add('text-yellow-400'); // Aplica amarillo
+            } else { // Rama modo claro
+                localStorage.setItem('theme', 'light'); // Persiste modo claro
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Muestra luna
+                themeIcon.classList.remove('text-yellow-400'); // Retira amarillo
+            } // Cierra alternancia
+        }); // Cierra listener de tema
+
+        // GESTIÓN DE MENSAJES DE ÉXITO O ERROR (Desaparición en 4 segundos)
+        document.addEventListener('DOMContentLoaded', () => { // Lee parámetro ?estado= de la URL para informar resultado de alta o baja
+            const urlParams = new URLSearchParams(window.location.search); // Analiza parámetros de consulta
+            const estado = urlParams.get('estado'); // Obtiene código de estado
+            const alertContainer = document.getElementById('alert-container'); // Localiza contenedor superior
+
+            if (estado) { // Construye banner únicamente cuando existe estado en URL
+                let mensaje = ''; // Mensaje legible
+                let tipo = 'success'; // Severidad por defecto
+
+                switch (estado) { // Traduce códigos del servidor a retroalimentación clara
+                    case 'creado':
+                        mensaje = '¡Mesa agregada correctamente!';
+                        tipo = 'success';
+                        break;
+                    case 'eliminado':
+                        mensaje = 'Mesa eliminada con éxito.';
+                        tipo = 'success';
+                        break;
+                    case 'error':
+                        mensaje = 'Hubo un error al procesar la solicitud (Quizás la mesa ya existe o está ocupada).';
+                        tipo = 'error';
+                        break;
+                    default:
+                        return; // Ignora valores no reconocidos
+                } // Cierra mapeo de mensajes
+
+                // Definir estilos según el tipo
+                const bgClass = tipo === 'success' 
+                    ? 'bg-emerald-50 border-emerald-500 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-600' 
+                    : 'bg-red-50 border-red-500 text-red-800 dark:bg-red-900/30 dark:text-red-300 dark:border-red-600'; // Elige paleta verde o roja
+                
+                const iconClass = tipo === 'success' ? 'fa-circle-check text-emerald-500' : 'fa-triangle-exclamation text-red-500'; // Selecciona icono acorde
+
+                // Renderizar la alerta
+                alertContainer.innerHTML = `
+                    <div class="flex items-center justify-between p-4 rounded-xl border-l-4 shadow-sm transition-all duration-300 ${bgClass}">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid ${iconClass} text-lg"></i>
+                            <span class="text-sm font-bold">${mensaje}</span>
+                        </div>
+                        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `; // Inyecta alerta con botón de cierre manual
+                alertContainer.classList.remove('hidden'); // Hace visible el banner
+
+                // Temporizador de 4 segundos para desvanecer y ocultar la alerta
+                setTimeout(() => { // Programa cierre automático a los 4 segundos
+                    const alertBox = alertContainer.firstElementChild; // Referencia al elemento interno
+                    if (alertBox) { // Verifica que siga presente en el DOM
+                        alertBox.style.transition = 'opacity 0.5s ease'; // Suaviza desaparición
+                        alertBox.style.opacity = '0'; // Desvanece opacidad
+                        setTimeout(() => alertContainer.classList.add('hidden'), 500); // Oculta contenedor tras animación
+                    } // Cierra validación
+                }, 4000); // Define duración exacta de 4000 ms
+
+                // Limpiar la URL para que el mensaje no reaparezca al recargar la página manualmente
+                window.history.replaceState({}, document.title, window.location.pathname); // Remueve ?estado= del historial del navegador
+            } // Cierra manejo de estado
+        }); // Cierra DOMContentLoaded
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

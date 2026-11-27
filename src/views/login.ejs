@@ -1,57 +1,114 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es" class="h-full bg-slate-950">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login NodeJS MySQL</title>
-
-    <!--Bootstrap 5-->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <!--CSS de plantilla-->
-    <link href="css/sign-in.css" rel="stylesheet">
-    <!--Styles personales y locales-->
-    <link  href="css/styles.css" rel="stylesheet">
-</head>
-
-<body class="d-flex align-items-center py-4 bg-body-tertiary">
-    <main class="form-signin w-100 m-auto text-center shadow-lg p-4 bg-white rounded-3">
-      <form action="/login" method="post">
-        <img class="mb-4" src="img/bootstrap-logo.svg" alt="" width="72" height="57"/>
-        <h1 class="h3 mb-3 fw-normal">Login NodeJs</h1>
-        <div class="form-floating mb-3">
-          <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com"/>
-          <label for="email">Email address</label>
-        </div>
-        <div class="form-floating">
-          <input type="password" class="form-control" id="password" name="password" placeholder="Password"/>
-          <label for="password">clave</label>
-        </div>
-        <div class="d-flex">
-          <button class="btn btn-primary w-100 py-2 mb-3" type="submit">Login</button>
-          <!--<button class="btn btn-register w-100 py-2" href="/register" type="submit">Registro</button>
-          <a href="/register" type="button" class="w-100 btn-lg btn-register">Registro</a>-->
-        </div>
-      </form>
-      <a href="/register" class="btn btn-register w-100 py-2" type="button">Registro</a>
-      
-    </main>
-
-    <!--JS Bootstrap 5.3.3-->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <!--CDN SweetAlert-->
+    <title>Login — Snacks & More</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] },
+                    colors: { brand: { yellow: '#ffc107', dark: '#1e293b' } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            background-image: radial-gradient(circle at top right, rgba(255, 193, 7, 0.05), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(13, 110, 253, 0.05), transparent 40%);
+        }
+    </style>
+</head>
+<body class="h-full flex items-center justify-center p-4">
 
-    <% if (alert) { %>
+    <div class="w-full max-w-lg bg-[#1e293b] rounded-2xl shadow-2xl overflow-hidden border border-slate-700/50">
+        <div class="p-8 pb-0">
+            <div class="flex justify-between items-start mb-2">
+                <div class="flex items-center space-x-3">
+                    <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16 object-contain bg-white rounded-lg p-1">
+                    <h1 class="text-2xl font-bold text-white tracking-wide">Iniciar Sesión</h1>
+                </div>
+            </div>
+            <p class="text-slate-400 text-sm mt-3">Ingrese sus credenciales registradas para ingresar al sistema</p>
+        </div>
+
+        <div class="p-8">
+            <form action="/login" method="POST">
+                <div class="mb-5">
+                    <label class="block text-slate-300 text-sm font-semibold mb-2">Usuario o Nombre de Usuario</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-user text-slate-500"></i>
+                        </div>
+                        <input type="text" name="email" required 
+                            class="w-full bg-[#0f172a] border border-slate-700 text-white rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-brand-yellow focus:ring-1 focus:ring-brand-yellow transition-all placeholder-slate-600 text-sm" 
+                            placeholder="Ingrese su usuario">
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-slate-300 text-sm font-semibold mb-2">Contraseña</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-key text-slate-500"></i>
+                        </div>
+                        <input type="password" name="password" required 
+                            class="w-full bg-[#0f172a] border border-slate-700 text-white rounded-xl py-3 pl-11 pr-11 focus:outline-none focus:border-brand-yellow focus:ring-1 focus:ring-brand-yellow transition-all placeholder-slate-600 text-sm" 
+                            placeholder="••••••••">
+                        <div class="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer text-slate-500 hover:text-slate-300" onclick="togglePassword(this)">
+                            <i class="fa-solid fa-eye"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-brand-yellow hover:bg-yellow-400 text-slate-900 font-bold py-3.5 rounded-xl transition-all shadow-[0_0_15px_rgba(255,193,7,0.3)] hover:shadow-[0_0_20px_rgba(255,193,7,0.5)] flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    <span>INICIAR SESIÓN</span>
+                </button>
+            </form>
+        </div>
+        
+        <div class="bg-[#0f172a]/50 p-4 text-center border-t border-slate-700/50">
+            <p class="text-slate-500 text-xs">
+                <i class="fa-solid fa-lock mr-1"></i> Acceso restringido. Contacte al administrador si no tiene cuenta.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(iconElement) {
+            const input = iconElement.previousElementSibling;
+            const icon = iconElement.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+    </script>
+
+    <% if (typeof alert !== 'undefined' && alert) { %>
       <script>
-        const alertConfig = {
+        Swal.fire({
           title: <%- JSON.stringify(alertTitle) %>,
           text: <%- JSON.stringify(alertMessage) %>,
           icon: <%- JSON.stringify(alertIcon) %>,
           showConfirmButton: <%- JSON.stringify(showConfirmButton) %>,
-          timer: <%- JSON.stringify(timer) %>
-        };
-
-        Swal.fire(alertConfig).then(() => {
+          timer: <%- JSON.stringify(timer) %>,
+          background: '#1e293b',
+          color: '#fff'
+        }).then(() => {
           window.location = '/<%= ruta %>';
         });
       </script>

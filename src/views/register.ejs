@@ -1,52 +1,73 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login NodeJS MySQL</title>
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para garantizar compatibilidad moderna con formularios y Bootstrap -->
+<html lang="es"> <!-- Define el idioma español del documento para accesibilidad y lectores de pantalla -->
+<head> <!-- Agrupa metadatos, título y hojas de estilo antes de renderizar el formulario -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres y correos -->
+    <title>Registro — Snacks & More</title> <!-- Identifica la pantalla de alta de usuarios en la pestaña del navegador -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"> <!-- Carga Bootstrap 5 para maquetar tarjetas, rejillas y controles responsivos -->
+</head> <!-- Cierra cabecera del documento -->
+<body class="bg-custom"> <!-- Aplica el fondo personalizado del tema de autenticación -->
+<div class="container mt-5"> <!-- Centra el contenido y añade margen superior para equilibrar visualmente la tarjeta -->
+  <div class="row justify-content-center"> <!-- Centra horizontalmente la columna del formulario en pantalla -->
+    <div class="col-md-6"> <!-- Limita el ancho a 6 columnas en pantallas medianas/grandes para evitar campos excesivamente largos -->
+      <div class="card shadow"> <!-- Enmarca el formulario en una tarjeta elevada para destacarlo sobre el fondo -->
+        <div class="card-body p-4"> <!-- Provee espaciado interno cómodo alrededor de los controles -->
+          <div class="text-center mb-3"> <!-- Centra el logotipo y lo separa del encabezado -->
+            <img src="/img/logo/snacks-more.png" alt="Snacks & More" width="150"> <!-- Refuerza la identidad visual del establecimiento en el flujo de registro -->
+          </div> <!-- Cierra contenedor de logotipo -->
+          <h2 class="text-center mb-4">Crear Cuenta</h2> <!-- Comunica claramente el propósito del formulario al usuario -->
 
-    <!--Bootstrap 5
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-</head>
+          <form action="/register" method="post" autocomplete="off"> <!-- Envía credenciales por POST de forma segura y desactiva autocompletado previo del navegador -->
+            <div class="mb-3"> <!-- Separa verticalmente el campo de nombre del siguiente control -->
+              <label class="form-label">Nombre</label> <!-- Etiqueta descriptiva para el nombre completo del usuario -->
+              <input type="text" class="form-control" name="name" required maxlength="100"> <!-- Exige nombre obligatorio y limita longitud a 100 caracteres acorde a la base de datos -->
+            </div> <!-- Cierra grupo de nombre -->
+            <div class="mb-3"> <!-- Separa verticalmente el campo de correo -->
+              <label class="form-label">Correo electrónico</label> <!-- Indica que se requiere una dirección de correo válida -->
+              <input type="email" class="form-control" name="email" required maxlength="100"> <!-- Valida formato de correo en el navegador y acota su longitud máxima -->
+            </div> <!-- Cierra grupo de correo -->
+            <div class="mb-3"> <!-- Separa verticalmente el campo de contraseña -->
+              <label class="form-label">Contraseña</label> <!-- Etiqueta de clave de acceso -->
+              <input type="password" class="form-control" name="password" autocomplete="new-password" required minlength="6"> <!-- Oculta caracteres, evita relleno automático y exige mínimo 6 caracteres por seguridad -->
+            </div> <!-- Cierra grupo de contraseña -->
+            <div class="mb-3"> <!-- Separa verticalmente la confirmación de contraseña -->
+              <label class="form-label">Verificar Contraseña</label> <!-- Solicita repetir la clave para prevenir errores de escritura -->
+              <input type="password" class="form-control" name="password2" autocomplete="new-password" required minlength="6"> <!-- Permite validar coincidencia en el servidor antes de crear la cuenta -->
+            </div> <!-- Cierra grupo de verificación -->
+            <div class="mb-3"> <!-- Separa verticalmente el selector de perfil -->
+              <label class="form-label">Rol</label> <!-- Define el nivel de permisos que tendrá la cuenta dentro del sistema -->
+              <select class="form-select" name="role" required> <!-- Restringe la selección a los roles operativos válidos del negocio -->
+                <option value="cliente">Cliente</option> <!-- Perfil para clientes externos o pedidos -->
+                <option value="cajero">Cajero</option> <!-- Perfil habilitado para operar punto de venta y cobros -->
+                <option value="cocina">Cocina</option> <!-- Perfil destinado al monitoreo y preparación de comandas -->
+                <option value="rentas">Encargado de Rentas</option> <!-- Perfil dedicado a la gestión de mobiliario y eventos -->
+                <option value="administrador">Administrador</option> <!-- Perfil con acceso total a configuración, finanzas y catálogo -->
+              </select> <!-- Cierra selector de rol -->
+            </div> <!-- Cierra grupo de rol -->
 
-<body class="d-flex align-items-center py-4 bg-body-tertiary">
-    <div class="container mt-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-8 shadow-lg p-3 mb-5">
-                <div class="card border-primary">
-                    <div class="card-header bg-primary texy-white">Registro</div>
-                    <div class="card-body text-primary">
-                        <form action="/register" method="post">
-                            
-                            <div class="mb-3">
-                                <label for="name" class="form-label">Nombre</label>
-                                <input type="text" id="name" name="name" class="form-control" aria-describedby="emailHelp">
-                            </div>
+            <div class="d-grid gap-2"> <!-- Apila botones a ancho completo con separación uniforme para facilitar el clic -->
+              <button type="submit" class="btn btn-primary">Registrarse</button> <!-- Envía el formulario para procesar el alta en el servidor -->
+              <a href="/login" class="btn btn-secondary">Cancelar</a> <!-- Permite abortar el registro y regresar al inicio de sesión -->
+            </div> <!-- Cierra contenedor de botones -->
+          </form> <!-- Cierra formulario de registro -->
+        </div> <!-- Cierra cuerpo de tarjeta -->
+      </div> <!-- Cierra tarjeta -->
+    </div> <!-- Cierra columna -->
+  </div> <!-- Cierra fila -->
+</div> <!-- Cierra contenedor principal -->
 
-                            <div class="mb-3">
-                                <label for="email" class="form-label">Email</label>
-                                <input type="email" id="email" name="email" class="form-control">
-                            </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script> <!-- Carga componentes interactivos de Bootstrap -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <!-- Carga SweetAlert2 para mostrar notificaciones modales claras tras el envío -->
 
-                            <div class="mb-3">
-                                <label for="password" class="form-label">Password</label>
-                                <input type="password" id="password" name="password" class="form-control">
-                            </div>
-                            <div class="card-footer bg-transparent border-primary text-center">
-                                <a href="/" type="button" class="btn btn-secondary">Cancelar</a>
-                                <button type="submit" class="btn btn-primary">Registrase</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-                
-            </div>
-        </div>
-    </div>
-
-    <!--JS Bootstrap 5.3.3-->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-</body>
-</html>
+<% if (typeof alert !== 'undefined' && alert) { %> <!-- Evalúa de forma segura si el servidor envió una alerta tras procesar el registro -->
+  <script> // Dispara la notificación modal y redirige automáticamente al finalizar el temporizador
+    Swal.fire({ // Muestra alerta personalizada con los parámetros enviados desde el backend
+      title: <%- JSON.stringify(alertTitle) %>, // Serializa de forma segura el título evitando inyección de código
+      text: <%- JSON.stringify(alertMessage) %>, // Serializa el mensaje descriptivo del resultado
+      icon: <%- JSON.stringify(alertIcon) %>, // Define el icono visual (success, error, warning) según el resultado
+      showConfirmButton: <%- JSON.stringify(showConfirmButton) %>, // Controla si el usuario debe confirmar manualmente o esperar el cierre
+      timer: <%- JSON.stringify(typeof timer !== 'undefined' && timer ? timer : 4000) %> // Usa el tiempo configurado o aplica 4 segundos por defecto para evitar bloqueos
+    }).then(() => { window.location = '/<%= ruta %>'; }); // Redirige automáticamente a la ruta destino una vez cerrada la alerta
+  </script> <!-- Cierra script de notificación -->
+<% } %> <!-- Finaliza condición de alerta -->
+</body> <!-- Cierra cuerpo del documento -->
+</html> <!-- Finaliza documento HTML -->

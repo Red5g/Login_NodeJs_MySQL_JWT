@@ -1,0 +1,493 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con Flexbox, Grid y Fetch API -->
+<html lang="es" class="h-full bg-slate-100"> <!-- Define idioma español, altura completa fija y fondo neutro para el punto de venta -->
+<head> <!-- Agrupa codificación, librerías visuales, fuentes e iconos antes de renderizar la interfaz -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de platillos y clientes -->
+    <title>Caja — Snacks & More</title> <!-- Identifica la terminal de cobro y toma de comandas en la pestaña del navegador -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar el catálogo y carrito lateral sin compilación previa -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para categorías de alimentos, mesas, métodos de pago y acciones -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa grosores tipográficos para destacar precios, totales y alertas -->
+    <script> // Configura colores corporativos rojo/amarillo y tipografía Poppins en Tailwind
+        tailwind.config = { theme: { extend: { colors: { brand: { red: '#e11d48', yellow: '#facc15' } }, fontFamily: { sans: ['Poppins', 'sans-serif'] } } } } // Define paleta del punto de venta
+    </script> <!-- Cierra configuración Tailwind -->
+    <style> /* Estiliza barras de desplazamiento discretas y asegura altura uniforme en tarjetas de productos */
+        ::-webkit-scrollbar { width: 6px; } /* Delgada barra de desplazamiento para aprovechar espacio en pantallas táctiles */
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; } /* Color sutil del indicador de scroll */
+        .product-card { height: 100%; display: flex; flex-direction: column; } /* Alinea el botón Agregar al fondo sin importar el largo del título */
+    </style> <!-- Cierra estilos personalizados -->
+</head> <!-- Cierra cabecera -->
+<body class="h-full font-sans flex flex-col overflow-hidden"> <!-- Bloquea scroll global para mantener fijos el encabezado, el catálogo independiente y el carrito -->
+
+    <!-- HEADER GLOBAL COMPACTO -->
+    <header class="bg-brand-red text-white flex-none flex items-center justify-between px-6 py-2 shadow-md z-20"> <!-- Barra superior fija con reloj en vivo, navegación por rol y usuario activo -->
+        <div class="flex items-center space-x-4"> <!-- Agrupa logotipo, título y reloj en tiempo real -->
+            <img src="/img/logo/snacks-more.png" alt="Logo" class="h-12 object-contain bg-white rounded-lg p-1"> <!-- Provee fondo blanco al logo para mantener contraste sobre rojo -->
+            <div class="border-l border-white/30 pl-4 flex flex-col"> <!-- Separa marca del nombre del módulo -->
+                <h1 class="font-black text-lg tracking-wide leading-none">Caja</h1> <!-- Título de estación -->
+            </div> <!-- Cierra título -->
+            <div class="ml-4 pl-4 border-l border-white/30 text-sm font-bold flex items-center bg-black/10 px-3 py-1 rounded"> <!-- Muestra reloj en vivo para referencia de horarios de comanda -->
+                <i class="fa-regular fa-clock mr-2"></i> <span id="live-clock" class="tracking-wider"></span> <!-- Contenedor actualizado cada segundo -->
+            </div> <!-- Cierra reloj -->
+        </div> <!-- Cierra grupo izquierdo -->
+        <div class="flex space-x-2 text-sm font-bold items-center"> <!-- Enlaces rápidos entre módulos operativos según permisos del usuario -->
+            <% if(user.role === 'administrador' || user.role === 'cajero') { %> <!-- Muestra acceso a Caja si el rol está autorizado -->
+                <a href="/caja" class="bg-brand-yellow text-slate-900 px-3 py-1.5 rounded-lg flex items-center shadow"><i class="fa-solid fa-cash-register mr-1.5"></i> Caja</a> <!-- Pestaña activa -->
+            <% } %> <!-- Cierra condición Caja -->
+            <% if(user.role === 'administrador' || user.role === 'cocina') { %> <!-- Muestra acceso al monitor de cocina KDS -->
+                <a href="/cocina" class="hover:bg-white/10 px-3 py-1.5 rounded-lg flex items-center transition"><i class="fa-solid fa-kitchen-set mr-1.5"></i> Cocina</a> <!-- Enlace Cocina -->
+            <% } %> <!-- Cierra condición Cocina -->
+            <% if(user.role === 'administrador' || user.role === 'recepcion') { %> <!-- Muestra acceso a entrega y control de mesas -->
+                <a href="/recepcion" class="hover:bg-white/10 px-3 py-1.5 rounded-lg flex items-center transition"><i class="fa-solid fa-bell-concierge mr-1.5"></i> Recepción</a> <!-- Enlace Recepción -->
+            <% } %> <!-- Cierra condición Recepción -->
+            <div class="border-l border-white/30 pl-3 ml-2 flex items-center space-x-2"> <!-- Separa navegación operativa de la sesión actual -->
+                <span class="bg-white/15 text-white border border-white/25 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Muestra únicamente el nombre del cajero/operador -->
+                    <i class="fa-solid fa-user-shield mr-1.5"></i> <%= user.name %> <!-- Renderiza nombre sin exponer rol -->
+                </span> <!-- Cierra insignia usuario -->
+                <% if(user.role === 'administrador') { %> <!-- Permite regresar al panel de administración -->
+                    <a href="/admin" class="bg-white text-brand-red px-3 py-1.5 rounded-lg flex items-center"><i class="fa-solid fa-house mr-1"></i> Inicio</a> <!-- Botón Inicio -->
+                <% } else { %> <!-- Cierra sesión directamente para cajeros -->
+                    <a href="/logout" class="bg-black/20 text-white hover:bg-black/40 px-3 py-1.5 rounded-lg flex items-center transition"><i class="fa-solid fa-right-from-bracket mr-1"></i> Salir</a> <!-- Botón Salir -->
+                <% } %> <!-- Cierra condición salida -->
+            </div> <!-- Cierra bloque de sesión -->
+        </div> <!-- Cierra grupo derecho -->
+    </header> <!-- Cierra cabecera global -->
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="flex-1 flex overflow-hidden"> <!-- Divide la pantalla en catálogo de menú (2/3 izquierda) y comanda activa (1/3 derecha) -->
+        
+        <!-- IZQUIERDA: CATÁLOGO -->
+        <div class="w-2/3 flex flex-col h-full overflow-hidden bg-slate-50"> <!-- Columna izquierda con filtros por categoría y cuadrícula desplazable -->
+            <div class="p-3 bg-white border-b flex space-x-2 overflow-x-auto text-sm font-semibold text-slate-600 flex-none"> <!-- Barra horizontal de filtros por familia de producto -->
+                <button type="button" onclick="filterCategory('todos', this)" class="tab-btn px-4 py-1.5 rounded-lg bg-brand-red text-white flex items-center transition whitespace-nowrap shadow"><i class="fa-solid fa-border-all mr-2"></i> Todos</button> <!-- Muestra menú completo -->
+                <button type="button" onclick="filterCategory('hamburguesa', this)" class="tab-btn px-4 py-1.5 rounded-lg border hover:bg-slate-100 flex items-center transition whitespace-nowrap"><i class="fa-solid fa-burger mr-2"></i> Hamburguesas</button> <!-- Filtra hamburguesas -->
+                <button type="button" onclick="filterCategory('alitas', this)" class="tab-btn px-4 py-1.5 rounded-lg border hover:bg-slate-100 flex items-center transition whitespace-nowrap"><i class="fa-solid fa-drumstick-bite mr-2"></i> Alitas</button> <!-- Filtra alitas -->
+                <button type="button" onclick="filterCategory('pizza', this)" class="tab-btn px-4 py-1.5 rounded-lg border hover:bg-slate-100 flex items-center transition whitespace-nowrap"><i class="fa-solid fa-pizza-slice mr-2"></i> Pizzas</button> <!-- Filtra pizzas -->
+                <button type="button" onclick="filterCategory('bebida', this)" class="tab-btn px-4 py-1.5 rounded-lg border hover:bg-slate-100 flex items-center transition whitespace-nowrap"><i class="fa-solid fa-mug-hot mr-2"></i> Bebidas</button> <!-- Filtra bebidas -->
+                <button type="button" onclick="filterCategory('malteada', this)" class="tab-btn px-4 py-1.5 rounded-lg border hover:bg-slate-100 flex items-center transition whitespace-nowrap"><i class="fa-solid fa-ice-cream mr-2"></i> Malteadas</button> <!-- Filtra malteadas -->
+                <button type="button" onclick="filterCategory('temporada', this)" class="tab-btn px-4 py-1.5 rounded-lg border hover:bg-slate-100 flex items-center transition whitespace-nowrap"><i class="fa-solid fa-snowflake mr-2"></i> Temporada</button> <!-- Filtra productos de temporada -->
+            </div> <!-- Cierra barra de categorías -->
+
+            <div class="flex-1 overflow-y-auto p-4"> <!-- Área con scroll independiente para explorar platillos -->
+                <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="productGrid"> <!-- Cuadrícula responsiva de recetas -->
+                    <% recipes.forEach(r => { // Calcula el precio inicial visible (para pizzas muestra el precio mínimo disponible entre tamaños)
+                        let displayPrice = parseFloat(r.base_price) || 0; // Precio base por defecto
+                        if (r.category === 'pizza') { // Evalúa precios por tamaño en pizzas
+                            const prices = [r.price_chica, r.price_mediana, r.price_familiar].map(p => parseFloat(p) || 0).filter(p => p > 0); // Filtra precios configurados mayores a cero
+                            if (prices.length > 0) displayPrice = Math.min(...prices); // Toma el menor precio como referencia inicial
+                        } // Cierra cálculo de precio pizza
+                    %> <!-- Cierra lógica por producto -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden product-card transition hover:shadow-md" data-cat="<%= r.category %>"> <!-- Tarjeta etiquetada con su categoría para filtrado instantáneo -->
+                            <div class="h-32 bg-slate-200 relative flex-none"> <!-- Contenedor de fotografía y etiqueta de precio -->
+                                <img src="<%= r.image %>" class="w-full h-full object-cover" onerror="this.src='/img/menu/default.png'"> <!-- Muestra imagen con respaldo por defecto -->
+                                <span class="absolute top-2 right-2 bg-brand-yellow text-slate-900 text-xs font-black px-2 py-0.5 rounded shadow">$<%= displayPrice.toFixed(2) %></span> <!-- Etiqueta de precio -->
+                            </div> <!-- Cierra imagen -->
+                            <div class="p-3 flex flex-col flex-1"> <!-- Cuerpo de tarjeta -->
+                                <h3 class="font-bold text-slate-800 text-sm leading-tight line-clamp-2 min-h-[2.5rem]"><%= r.name %></h3> <!-- Limita título a 2 líneas para mantener simetría -->
+                                <div class="mt-auto pt-2 flex items-center justify-between border-t border-slate-100"> <!-- Pie con categoría y botón de personalización -->
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase"><%= r.category %></span> <!-- Etiqueta de categoría -->
+                                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal(<%= r.id %>);" class="bg-brand-red text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg hover:bg-red-700 transition shadow flex items-center whitespace-nowrap"> <!-- Abre modal de personalización por unidad -->
+                                        <i class="fa-solid fa-plus mr-1"></i> Agregar <!-- Etiqueta -->
+                                    </button> <!-- Cierra botón -->
+                                </div> <!-- Cierra pie -->
+                            </div> <!-- Cierra cuerpo -->
+                        </div> <!-- Cierra tarjeta de producto -->
+                    <% }) %> <!-- Finaliza iteración de recetas -->
+                </div> <!-- Cierra cuadrícula -->
+            </div> <!-- Cierra contenedor desplazable -->
+        </div> <!-- Cierra columna izquierda -->
+
+        <!-- DERECHA: COMANDA -->
+        <div class="w-1/3 bg-white border-l flex flex-col h-full shadow-[-5px_0_15px_rgba(0,0,0,0.05)] z-10"> <!-- Panel lateral fijo de comanda, destino, pago y envío -->
+            
+            <div class="p-3 border-b flex justify-between items-center flex-none"> <!-- Cabecera del carrito -->
+                <h2 class="font-black text-base text-slate-800 flex items-center"><i class="fa-solid fa-clipboard-list text-brand-red mr-2"></i> Pedido Actual</h2> <!-- Título -->
+                <button type="button" onclick="clearCart()" class="text-xs font-bold text-red-500 hover:text-red-700 flex items-center"><i class="fa-solid fa-trash mr-1"></i> Vaciar</button> <!-- Limpia productos tras confirmación -->
+            </div> <!-- Cierra cabecera carrito -->
+
+            <!-- DESTINO -->
+            <div class="p-3 bg-slate-50 border-b space-y-2 flex-none"> <!-- Configuración de servicio en mesa o para llevar -->
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Destino de la Orden:</p> <!-- Etiqueta -->
+                <div class="flex space-x-2"> <!-- Selector binario Comer Aquí / Para Llevar -->
+                    <button type="button" id="btn-eat-in" onclick="setOrderType(false)" class="flex-1 py-1.5 rounded-lg border-2 border-brand-red bg-red-50 text-brand-red font-bold text-xs flex justify-center items-center transition"><i class="fa-solid fa-utensils mr-2"></i> Comer Aquí</button> <!-- Activa selección de mesa -->
+                    <button type="button" id="btn-take-out" onclick="setOrderType(true)" class="flex-1 py-1.5 rounded-lg border border-slate-300 text-slate-600 font-bold text-xs flex justify-center items-center hover:bg-slate-100 transition"><i class="fa-solid fa-bag-shopping mr-2"></i> Para Llevar</button> <!-- Deshabilita selección de mesa -->
+                </div> <!-- Cierra botones destino -->
+                <div class="flex gap-2 pt-1"> <!-- Selector de mesa y nombre obligatorio del cliente -->
+                    <div class="w-1/2"> <!-- Mesa -->
+                        <label class="text-[11px] font-bold text-slate-500">Mesa #:</label> <!-- Etiqueta -->
+                        <select id="table-select" class="w-full mt-0.5 border border-slate-300 rounded-lg p-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-red"> <!-- Lista mesas disponibles -->
+                            <% if(tables.length === 0) { %><option value="">No hay mesas</option><% } %> <!-- Aviso si todas están ocupadas -->
+                            <% tables.forEach(t => { %><option value="<%= t.id %>">Mesa #<%= t.number %></option><% }) %> <!-- Opciones de mesa -->
+                        </select> <!-- Cierra selector -->
+                    </div> <!-- Cierra columna mesa -->
+                    <div class="w-1/2"> <!-- Nombre cliente -->
+                        <label class="text-[11px] font-bold text-slate-500">Nombre Cliente: <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                        <input type="text" id="customer-name" required class="w-full mt-0.5 border border-slate-300 rounded-lg p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-red" placeholder="Ej. Juan P."> <!-- Identifica al cliente en ticket y entrega -->
+                    </div> <!-- Cierra columna cliente -->
+                </div> <!-- Cierra fila datos -->
+            </div> <!-- Cierra bloque destino -->
+
+            <!-- CARRITO -->
+            <div class="flex-1 overflow-y-auto p-3 space-y-2 bg-white" id="cart-list"> <!-- Lista desplazable de ítems añadidos a la orden -->
+                <!-- Se llena con JS -->
+            </div> <!-- Cierra contenedor carrito -->
+
+            <!-- TOTALES Y PAGO -->
+            <div class="p-3 border-t bg-slate-50 flex-none"> <!-- Resumen financiero, cálculo de cambio y botón de cobro -->
+                <div class="flex justify-between text-xs mb-1 text-slate-500 font-bold"> <!-- Subtotal -->
+                    <span>Subtotal:</span><span id="subtotal">$0.00</span> <!-- Importe -->
+                </div> <!-- Cierra subtotal -->
+                <div class="flex justify-between text-xl font-black text-slate-800 mb-2"> <!-- Total -->
+                    <span>Total</span><span class="text-brand-red" id="total">$0.00</span> <!-- Importe final -->
+                </div> <!-- Cierra total -->
+                <div class="space-y-2 mb-3 text-xs"> <!-- Controles de liquidación -->
+                    <div> <!-- Método de pago -->
+                        <label class="font-bold text-slate-600 text-[10px]">Método de Pago:</label> <!-- Etiqueta -->
+                        <select id="payment-method" class="w-full mt-0.5 border border-slate-300 rounded-lg p-1.5 font-bold focus:outline-none focus:ring-2 focus:ring-brand-red" onchange="calcChange()"> <!-- Selecciona vía de cobro -->
+                            <option value="efectivo">Efectivo</option> <!-- Valida efectivo recibido >= total -->
+                            <option value="tarjeta">Tarjeta</option> <!-- Cobro exacto con terminal -->
+                            <option value="transferencia">Transferencia</option> <!-- Cobro exacto bancario -->
+                        </select> <!-- Cierra selector -->
+                    </div> <!-- Cierra método -->
+                    <div class="flex gap-2"> <!-- Monto recibido y cambio calculado -->
+                        <div class="w-1/2"> <!-- Recibido -->
+                            <label class="font-bold text-slate-600 text-[10px]">Monto Recibido:</label> <!-- Etiqueta -->
+                            <input type="number" id="amount-received" class="w-full mt-0.5 border border-slate-300 rounded-lg p-1.5 font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-red" oninput="calcChange()" placeholder="0.00"> <!-- Recalcula cambio en cada tecla -->
+                        </div> <!-- Cierra recibido -->
+                        <div class="w-1/2"> <!-- Cambio -->
+                            <label class="font-bold text-slate-600 text-[10px]">Cambio:</label> <!-- Etiqueta -->
+                            <div class="w-full mt-0.5 border border-slate-200 bg-slate-100 rounded-lg p-1.5 font-black text-emerald-600" id="change-display">$0.00</div> <!-- Muestra diferencia a devolver -->
+                        </div> <!-- Cierra cambio -->
+                    </div> <!-- Cierra fila pago -->
+                </div> <!-- Cierra bloque pago -->
+                <button type="button" onclick="payAndSend()" class="w-full bg-brand-yellow text-slate-900 font-black py-2.5 rounded-xl shadow-md hover:bg-yellow-400 transition flex justify-center items-center text-xs"> <!-- Valida, guarda pedido en BD y redirige al ticket imprimible -->
+                    <i class="fa-solid fa-paper-plane mr-2"></i> PAGAR Y MANDAR <!-- Etiqueta -->
+                </button> <!-- Cierra botón cobrar -->
+            </div> <!-- Cierra pie comanda -->
+        </div> <!-- Cierra columna derecha -->
+    </div> <!-- Cierra contenedor principal -->
+
+    <!-- MODAL -->
+    <div id="productModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm"> <!-- Modal de personalización granular por cada unidad de platillo -->
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]"> <!-- Caja del modal con cuerpo desplazable -->
+            <div class="bg-brand-red text-white p-4 flex justify-between items-center flex-none"> <!-- Cabecera con foto y categoría del producto -->
+                <div class="flex items-center space-x-3"> <!-- Grupo izquierdo -->
+                    <div class="w-14 h-14 bg-white rounded-lg overflow-hidden flex-none"><img id="modal-img" src="" class="w-full h-full object-cover"></div> <!-- Miniatura -->
+                    <div> <!-- Título y categoría -->
+                        <h3 class="font-bold text-xl leading-tight" id="modal-title">Nombre</h3> <!-- Nombre del producto -->
+                        <span class="text-xs bg-white/20 px-2 py-0.5 rounded font-bold uppercase" id="modal-cat">CATEGORIA</span> <!-- Categoría -->
+                    </div> <!-- Cierra textos -->
+                </div> <!-- Cierra grupo izquierdo -->
+                <button type="button" onclick="closeModal()" class="text-white hover:text-red-200 text-2xl"><i class="fa-solid fa-xmark"></i></button> <!-- Botón cerrar -->
+            </div> <!-- Cierra cabecera modal -->
+            <div class="p-6 overflow-y-auto flex-1 bg-slate-50" id="modal-body"></div> <!-- Cuerpo dinámico con unidades, tamaños e ingredientes -->
+            <div class="p-4 border-t bg-white flex justify-between items-center flex-none"> <!-- Pie del modal con total estimado y botones de confirmación -->
+                <div> <!-- Total estimado -->
+                    <span class="text-sm text-slate-500 font-bold block mb-1">Precio Total Estimado:</span> <!-- Etiqueta -->
+                    <span class="text-3xl font-black text-brand-red" id="modal-total">$0.00</span> <!-- Suma de todas las unidades configuradas -->
+                </div> <!-- Cierra total -->
+                <div class="flex space-x-3"> <!-- Acciones -->
+                    <button type="button" onclick="closeModal()" class="px-6 py-3 rounded-xl border border-slate-300 text-slate-600 font-bold text-base hover:bg-slate-100 transition">Cancelar</button> <!-- Descarta configuración -->
+                    <button type="button" onclick="addToCartFromModal()" class="px-6 py-3 rounded-xl bg-brand-yellow text-slate-900 font-black text-base hover:bg-yellow-400 transition shadow-md">Añadir al Pedido</button> <!-- Agrega unidades al carrito -->
+                </div> <!-- Cierra botones -->
+            </div> <!-- Cierra pie modal -->
+        </div> <!-- Cierra caja modal -->
+    </div> <!-- Cierra overlay modal -->
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <!-- Carga SweetAlert2 para alertas no intrusivas con cierre automático -->
+    <script> // Lógica de alertas de 4s, reloj, filtrado, personalización por unidad, carrito y envío de comanda
+        function showAlert(title, text, icon) { // Muestra notificaciones de validación o error con cierre automático a los 4 segundos
+            return Swal.fire({ // Invoca modal de alerta
+                title, // Título
+                text, // Mensaje descriptivo
+                icon, // Tipo (warning, error, success)
+                timer: 4000, // Cierra automáticamente tras 4000 ms
+                timerProgressBar: true // Muestra barra de progreso visual
+            }); // Retorna promesa
+        } // Cierra showAlert
+
+        function updateClock() { document.getElementById('live-clock').innerText = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }); } // Formatea hora actual en formato 12h
+        setInterval(updateClock, 1000); updateClock(); // Actualiza el reloj cada segundo e inicializa de inmediato
+
+        const recipes = <%- JSON.stringify(recipes) %>; // Catálogo de recetas enviado desde el servidor
+        const ingredients = <%- JSON.stringify(ingredients) %>; // Catálogo maestro de ingredientes y costos extra
+        const recipeIngredients = <%- JSON.stringify(recipeIngredients) %>; // Relación receta-ingrediente (fijo, movible, extra)
+        let cart = []; // Arreglo de ítems en la comanda actual
+        let isTakeaway = false; // Bandera que distingue consumo en mesa (false) vs para llevar (true)
+        let currentProduct = null; // Receta abierta actualmente en el modal
+        let modalUnits = []; // Arreglo de unidades individuales configuradas dentro del modal
+
+        function filterCategory(cat, btn) { // Filtra tarjetas visibles del menú por categoría y resalta la pestaña activa
+            document.querySelectorAll('.product-card').forEach(card => { // Recorre tarjetas
+                if(cat === 'todos' || card.dataset.cat === cat) { card.style.display = 'flex'; } else { card.style.display = 'none'; } // Muestra u oculta
+            }); // Cierra iteración
+            document.querySelectorAll('.tab-btn').forEach(b => { b.className = "tab-btn px-4 py-1.5 rounded-lg border hover:bg-slate-100 flex items-center transition whitespace-nowrap"; }); // Resetea botones
+            btn.className = "tab-btn px-4 py-1.5 rounded-lg bg-brand-red text-white flex items-center transition whitespace-nowrap shadow"; // Destaca botón seleccionado
+        } // Cierra filterCategory
+
+        function openModal(id) { // Inicializa el modal con una primera unidad configurable del producto elegido
+            currentProduct = recipes.find(r => r.id == id); // Localiza receta
+            modalUnits = []; // Limpia unidades previas
+            addUnitToModal(); // Añade unidad #1 y renderiza
+        } // Cierra openModal
+
+        function addUnitToModal() { // Añade una nueva unidad personalizable independiente (ej. 2 hamburguesas con distintos ingredientes)
+            modalUnits.push({ modifications: [], extras: [], pizzaSize: 'mediana' }); // Valores iniciales por unidad
+            renderModal(); // Redibuja contenido del modal
+        } // Cierra addUnitToModal
+
+        function removeUnitFromModal(index) { // Elimina una unidad adicional manteniendo siempre al menos 1
+            if(modalUnits.length > 1) { // Protege que quede mínimo una unidad
+                modalUnits.splice(index, 1); // Quita unidad seleccionada
+                renderModal(); // Redibuja modal
+            } // Cierra condición
+        } // Cierra removeUnitFromModal
+
+        function renderModal() { // Construye dinámicamente los controles de tamaño, ingredientes fijos, removibles y extras por unidad
+            document.getElementById('modal-img').src = currentProduct.image; // Asigna imagen
+            document.getElementById('modal-title').innerText = currentProduct.name; // Asigna nombre
+            document.getElementById('modal-cat').innerText = currentProduct.category; // Asigna categoría
+
+            // 1. OBTENER LOS INGREDIENTES DE ESTA RECETA ESPECÍFICA
+            const recipeIngs = recipeIngredients.filter(ri => ri.recipe_id == currentProduct.id); // Filtra ingredientes vinculados a la receta
+            
+            // 2. SEPARARLOS POR TIPO USANDO LA TABLA MAESTRA DE INGREDIENTES
+            const fixedIngs = recipeIngs.map(ri => ingredients.find(i => i.id == ri.ingredient_id)).filter(ing => ing && ing.type === 'fijo'); // Ingredientes base no removibles
+            const movableIngs = recipeIngs.map(ri => ingredients.find(i => i.id == ri.ingredient_id)).filter(ing => ing && ing.type === 'movible'); // Ingredientes que el cliente puede quitar sin costo
+            const extraIngs = recipeIngs.map(ri => ingredients.find(i => i.id == ri.ingredient_id)).filter(ing => ing && ing.type === 'extra'); // Ingredientes adicionales con cargo extra
+
+            let html = `
+                <div class="mb-4 bg-red-50 border border-red-100 p-4 rounded-xl flex justify-between items-center shadow-sm">
+                    <div><p class="text-sm font-bold text-brand-red">Cantidad total de este producto:</p><p class="text-xs text-slate-500">Puedes personalizar cada unidad individualmente.</p></div>
+                    <button type="button" onclick="addUnitToModal()" class="bg-brand-red text-white text-sm font-bold px-4 py-2 rounded-lg shadow flex items-center hover:bg-red-700 transition"><i class="fa-solid fa-plus mr-2"></i> Añadir otra unidad</button>
+                </div>
+            `; // Encabezado con botón para duplicar unidades personalizables
+
+            modalUnits.forEach((unit, index) => { // Genera tarjeta individual para cada unidad
+                html += `<div class="bg-white border rounded-xl p-5 mb-4 shadow-sm relative">`;
+                html += `<div class="flex justify-between items-center mb-4 border-b pb-3"><span class="bg-slate-100 text-slate-800 text-sm font-bold px-4 py-1.5 rounded-md">Unidad #${index + 1}</span>${modalUnits.length > 1 ? `<button type="button" onclick="removeUnitFromModal(${index})" class="text-red-500 text-sm font-bold hover:underline"><i class="fa-solid fa-trash-can mr-1"></i> Eliminar esta unidad</button>` : ''}</div>`;
+
+                // --- TAMAÑO DE LA PIZZA ---
+                if (currentProduct.category === 'pizza') { // Muestra selector de tamaño exclusivamente en categoría pizza
+                    const isChica = unit.pizzaSize === 'chica', isMediana = unit.pizzaSize === 'mediana', isFamiliar = unit.pizzaSize === 'familiar';
+                    html += `
+                        <div class="mb-5"><p class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">TAMAÑO DE LA PIZZA:</p>
+                        <div class="flex gap-3">
+                            <div class="flex-1 text-center py-2 border-2 rounded-xl text-sm font-bold cursor-pointer transition ${isChica ? 'bg-brand-red text-white border-brand-red shadow-md' : 'text-slate-500 border-slate-300 hover:bg-slate-100'}" onclick="changePizzaSize(${index}, 'chica')">Chica</div>
+                            <div class="flex-1 text-center py-2 border-2 rounded-xl text-sm font-bold cursor-pointer transition ${isMediana ? 'bg-brand-red text-white border-brand-red shadow-md' : 'text-slate-500 border-slate-300 hover:bg-slate-100'}" onclick="changePizzaSize(${index}, 'mediana')">Mediana</div>
+                            <div class="flex-1 text-center py-2 border-2 rounded-xl text-sm font-bold cursor-pointer transition ${isFamiliar ? 'bg-brand-red text-white border-brand-red shadow-md' : 'text-slate-500 border-slate-300 hover:bg-slate-100'}" onclick="changePizzaSize(${index}, 'familiar')">Familiar</div>
+                        </div></div>
+                    `;
+                } // Cierra selector pizza
+
+                // --- INGREDIENTES FIJOS BASE ---
+                if(fixedIngs.length > 0) { // Informa ingredientes estructurales que no se pueden omitir
+                    html += `<div class="mb-5"><p class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide"><i class="fa-solid fa-lock mr-1"></i> INGREDIENTES FIJOS BASE (NO REMOVIBLES):</p><div class="flex flex-wrap gap-2">`;
+                    fixedIngs.forEach(ing => { 
+                        html += `<span class="bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1 rounded-md border border-slate-300">${ing.name}</span>`; 
+                    });
+                    html += `</div></div>`;
+                } // Cierra fijos
+
+                // --- QUITAR INGREDIENTES (MOVIBLES) ---
+                if(movableIngs.length > 0) { // Permite alternar CON / SIN para instrucciones en cocina
+                    html += `<div class="mb-5"><p class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">QUITAR INGREDIENTES (SIN CAMBIO DE PRECIO):</p><div class="grid grid-cols-2 md:grid-cols-3 gap-2">`;
+                    movableIngs.forEach(ing => { 
+                        const isRemoved = unit.modifications.find(id => id == ing.id);
+                        html += `<div class="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-lg p-2.5 cursor-pointer hover:bg-slate-100 transition" onclick="toggleIngredient(${index}, ${ing.id}, this)"><span class="text-xs font-bold text-slate-700">${ing.name}</span><span class="text-[10px] font-black ${isRemoved ? 'text-red-500' : 'text-emerald-500'}">${isRemoved ? 'SIN' : 'CON'}</span></div>`; 
+                    });
+                    html += `</div></div>`;
+                } // Cierra movibles
+
+                // --- INGREDIENTES EXTRA (SOLO LOS QUE SE ASIGNARON A ESTA RECETA) ---
+                if(extraIngs.length > 0) { // Permite añadir extras sumando su costo adicional al total
+                    html += `<div><p class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">INGREDIENTES EXTRA (COSTO ADICIONAL):</p><div class="grid grid-cols-2 gap-2">`;
+                    extraIngs.forEach(ext => { 
+                        const isSelected = unit.extras.find(id => id == ext.id);
+                        html += `<label class="flex justify-between items-center bg-white border border-slate-200 rounded-lg p-2.5 cursor-pointer hover:bg-yellow-50 transition shadow-sm"><div class="flex items-center"><input type="checkbox" class="mr-2 w-4 h-4 accent-brand-red" ${isSelected ? 'checked' : ''} onchange="toggleExtra(${index}, ${ext.id}, this)"><span class="text-xs font-bold text-slate-700">+ ${ext.name}</span></div><span class="text-[11px] font-bold text-brand-red">+$${ext.extra_cost}</span></label>`; 
+                    });
+                    html += `</div></div>`;
+                } // Cierra extras
+                html += `</div>`;
+            }); // Cierra iteración de unidades
+
+            document.getElementById('modal-body').innerHTML = html; // Inyecta HTML generado
+            calcModalTotal(); // Actualiza precio total estimado
+            document.getElementById('productModal').classList.remove('hidden'); // Muestra modal
+        } // Cierra renderModal
+
+        function changePizzaSize(unitIndex, size) { // Actualiza tamaño elegido en una unidad de pizza y recalcula precios
+            modalUnits[unitIndex].pizzaSize = size; // Guarda tamaño
+            renderModal(); // Redibuja para actualizar selección visual y precio
+        } // Cierra changePizzaSize
+        
+        function toggleIngredient(unitIndex, ingId, element) { // Alterna entre incluir o retirar un ingrediente movible
+            let mods = modalUnits[unitIndex].modifications; // Lista de excluidos
+            const existingIndex = mods.findIndex(id => id == ingId); // Busca si ya estaba marcado SIN
+            
+            if(existingIndex > -1) { // Si estaba retirado, lo vuelve a incluir (CON)
+                mods.splice(existingIndex, 1);
+                element.querySelector('span:last-child').innerText = 'CON'; 
+                element.querySelector('span:last-child').className = 'text-[10px] font-black text-emerald-500'; 
+            } else { // Si estaba incluido, lo marca para retirar (SIN)
+                mods.push(Number(ingId)); 
+                element.querySelector('span:last-child').innerText = 'SIN'; 
+                element.querySelector('span:last-child').className = 'text-[10px] font-black text-red-500'; 
+            } // Cierra alternancia
+            modalUnits[unitIndex].modifications = mods; // Guarda cambios
+        } // Cierra toggleIngredient
+        
+        function toggleExtra(unitIndex, extId, checkbox) { // Añade o quita un ingrediente extra y recalcula el importe del modal
+            let extras = modalUnits[unitIndex].extras; // Lista de extras activos
+            if(checkbox.checked) { // Añade sin duplicar
+                if(!extras.find(id => id == extId)) extras.push(Number(extId));
+            } else { // Remueve extra desmarcado
+                extras = extras.filter(id => id != extId);
+            } // Cierra evaluación
+            modalUnits[unitIndex].extras = extras; // Guarda extras
+            calcModalTotal(); // Recalcula total
+        } // Cierra toggleExtra
+        
+        function calcModalTotal() { // Suma precio base (o por tamaño de pizza) más extras de todas las unidades del modal
+            let total = 0; // Acumulador
+            modalUnits.forEach(unit => { // Recorre unidades
+                let base = parseFloat(currentProduct.base_price); // Precio estándar
+                if (currentProduct.category === 'pizza') { // Selecciona tarifa según tamaño
+                    if (unit.pizzaSize === 'chica') base = parseFloat(currentProduct.price_chica) || base;
+                    else if (unit.pizzaSize === 'mediana') base = parseFloat(currentProduct.price_mediana) || base;
+                    else if (unit.pizzaSize === 'familiar') base = parseFloat(currentProduct.price_familiar) || base;
+                } // Cierra evaluación pizza
+                let extrasTotal = 0; // Suma extras de la unidad
+                unit.extras.forEach(extId => { 
+                    const ext = ingredients.find(i => i.id == extId); 
+                    if(ext) extrasTotal += parseFloat(ext.extra_cost); 
+                }); // Cierra iteración extras
+                total += (base + extrasTotal); // Suma unidad al total
+            }); // Cierra iteración unidades
+            document.getElementById('modal-total').innerText = `$${total.toFixed(2)}`; // Actualiza etiqueta de total estimado
+        } // Cierra calcModalTotal
+        
+        function closeModal() { document.getElementById('productModal').classList.add('hidden'); } // Oculta el modal de personalización
+
+        function addToCartFromModal() { // Convierte cada unidad configurada en un renglón del carrito con sus notas y modificaciones
+            modalUnits.forEach(unit => { // Procesa cada unidad individual
+                let base = parseFloat(currentProduct.base_price); // Precio base
+                let sizeName = ''; // Etiqueta de tamaño si es pizza
+                if (currentProduct.category === 'pizza') { // Asigna tarifa y texto del tamaño
+                    if (unit.pizzaSize === 'chica') { base = parseFloat(currentProduct.price_chica) || base; sizeName = 'Tamaño: Chica'; }
+                    else if (unit.pizzaSize === 'mediana') { base = parseFloat(currentProduct.price_mediana) || base; sizeName = 'Tamaño: Mediana'; }
+                    else if (unit.pizzaSize === 'familiar') { base = parseFloat(currentProduct.price_familiar) || base; sizeName = 'Tamaño: Familiar'; }
+                } // Cierra evaluación pizza
+                
+                let extrasTotal = 0; // Costo de extras
+                let modsData = []; // Estructura enviada al backend para cocina y ticket
+                let notesArr = []; // Resumen legible para pantalla
+                
+                if(sizeName) notesArr.push(sizeName); // Añade tamaño a notas
+                
+                unit.extras.forEach(extId => { // Registra extras añadidos
+                    const ext = ingredients.find(i => i.id == extId); 
+                    if(ext) { 
+                        extrasTotal += parseFloat(ext.extra_cost); 
+                        modsData.push({ ingredient_id: extId, action: 'add', extra_cost: ext.extra_cost }); 
+                        notesArr.push(`+ ${ext.name}`); 
+                    } 
+                }); // Cierra extras
+                
+                unit.modifications.forEach(ingId => { // Registra ingredientes removidos
+                    const ing = ingredients.find(i => i.id == ingId); 
+                    if(ing) { 
+                        modsData.push({ ingredient_id: ingId, action: 'remove', extra_cost: 0 }); 
+                        notesArr.push(`SIN ${ing.name}`); 
+                    } 
+                }); // Cierra removidos
+
+                cart.push({ // Agrega ítem al arreglo de comanda
+                    recipe_id: currentProduct.id, 
+                    name: currentProduct.name, 
+                    category: currentProduct.category, 
+                    quantity: 1, 
+                    unit_price: base + extrasTotal, 
+                    notes: notesArr.join(', '), 
+                    modifications: modsData 
+                }); // Cierra push
+            }); // Cierra iteración de unidades
+            renderCart(); // Actualiza vista lateral de comanda
+            closeModal(); // Cierra modal
+        } // Cierra addToCartFromModal
+
+        function renderCart() { // Renderiza el listado de productos del carrito, marca ítems directos y recalcula totales
+            const list = document.getElementById('cart-list'); list.innerHTML = ''; let total = 0; // Reinicia lista y acumulador
+            if(cart.length === 0) { // Muestra estado vacío si no hay productos
+                list.innerHTML = `<div class="text-center text-slate-400 mt-6"><i class="fa-solid fa-cart-shopping text-3xl mb-2 opacity-20"></i><p class="text-xs">No hay productos seleccionados.</p></div>`;
+                document.getElementById('subtotal').innerText = '$0.00'; document.getElementById('total').innerText = '$0.00'; return;
+            } // Cierra carrito vacío
+            cart.forEach((item, i) => { // Dibuja cada ítem agregado
+                total += item.unit_price; // Suma al total
+                let notesHtml = item.notes ? `<p class="text-[10px] font-bold text-orange-500 mt-0.5 leading-tight">${item.notes}</p>` : ''; // Muestra modificaciones en naranja
+                list.innerHTML += `
+                    <div class="flex justify-between items-start border-b border-slate-100 pb-2 mb-1.5">
+                        <div class="flex-1">
+                            <p class="font-bold text-xs text-slate-800">${item.name} ${(item.category === 'bebida' || item.category === 'malteada') ? '<span class="bg-blue-100 text-blue-600 text-[8px] px-1 rounded ml-1 align-middle">Directo</span>' : ''}</p>
+                            ${notesHtml}
+                        </div>
+                        <div class="flex items-center space-x-2 ml-2">
+                            <span class="font-bold text-xs">$${item.unit_price.toFixed(2)}</span>
+                            <button type="button" onclick="removeFromCart(${i})" class="text-red-400 hover:text-red-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>`; // Etiqueta "Directo" indica bebidas/malteadas de despacho inmediato
+            }); // Cierra iteración de carrito
+            document.getElementById('subtotal').innerText = `$${total.toFixed(2)}`; // Actualiza subtotal
+            document.getElementById('total').innerText = `$${total.toFixed(2)}`; // Actualiza total
+            calcChange(); // Recalcula cambio
+        } // Cierra renderCart
+
+        function removeFromCart(index) { cart.splice(index, 1); renderCart(); } // Quita un ítem específico del carrito
+        function clearCart() { if(confirm('¿Vaciar la comanda actual?')) { cart = []; renderCart(); } } // Vacía toda la comanda previa confirmación
+        
+        function setOrderType(takeaway) { // Alterna entre consumo en mesa y pedido para llevar habilitando o bloqueando el selector de mesa
+            isTakeaway = takeaway; // Guarda modo
+            const btnIn = document.getElementById('btn-eat-in'), btnOut = document.getElementById('btn-take-out'), tableSelect = document.getElementById('table-select');
+            if(takeaway) { // Modo Para Llevar
+                btnOut.className = "flex-1 py-1.5 rounded-lg border-2 border-brand-red bg-red-50 text-brand-red font-bold text-xs flex justify-center items-center transition";
+                btnIn.className = "flex-1 py-1.5 rounded-lg border border-slate-300 text-slate-600 font-bold text-xs flex justify-center items-center hover:bg-slate-100 transition";
+                tableSelect.disabled = true; // Deshabilita mesa
+            } else { // Modo Comer Aquí
+                btnIn.className = "flex-1 py-1.5 rounded-lg border-2 border-brand-red bg-red-50 text-brand-red font-bold text-xs flex justify-center items-center transition";
+                btnOut.className = "flex-1 py-1.5 rounded-lg border border-slate-300 text-slate-600 font-bold text-xs flex justify-center items-center hover:bg-slate-100 transition";
+                tableSelect.disabled = false; // Habilita mesa
+            } // Cierra alternancia
+        } // Cierra setOrderType
+        
+        function calcChange() { // Calcula el cambio en efectivo comparando el monto recibido contra el total de la comanda
+            const total = parseFloat(document.getElementById('total').innerText.replace('$','')) || 0; // Lee total
+            const received = parseFloat(document.getElementById('amount-received').value) || 0; // Lee efectivo recibido
+            const change = received - total; // Calcula diferencia
+            document.getElementById('change-display').innerText = change > 0 ? `$${change.toFixed(2)}` : '$0.00'; // Muestra cambio sin permitir negativos
+        } // Cierra calcChange
+        
+        function payAndSend() { // Valida cliente, carrito, mesa y efectivo antes de registrar la venta y abrir el ticket
+            const customerName = document.getElementById('customer-name').value.trim(); // Lee nombre del cliente
+            if(!customerName) return showAlert('Atención', 'El nombre del cliente es obligatorio', 'warning'); // Exige nombre
+            if(cart.length === 0) return showAlert('Vacío', 'Agrega productos a la comanda', 'warning'); // Exige productos
+            const total = parseFloat(document.getElementById('total').innerText.replace('$','')); // Total numérico
+            const received = parseFloat(document.getElementById('amount-received').value) || total; // Monto recibido (igual al total si no es efectivo)
+            const method = document.getElementById('payment-method').value; // Método de pago
+            const change = received - total; // Cambio calculado
+            if(!isTakeaway && !document.getElementById('table-select').value) return showAlert('Atención', 'Selecciona una mesa o marca "Para Llevar"', 'warning'); // Valida mesa en consumo local
+            if(method === 'efectivo' && received < total) return showAlert('Error', 'El monto recibido es menor al total', 'error'); // Impide cobrar menos del total en efectivo
+
+            fetch('/caja/crear', { // Envía comanda completa al servidor para persistir orden, detalles y descontar inventario
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, // Encabezado JSON
+                body: JSON.stringify({ // Carga útil de la comanda
+                    customer_name: customerName, table_id: isTakeaway ? null : document.getElementById('table-select').value,
+                    takeaway: isTakeaway, cart: cart, total: total, payment_method: method, received_amount: received, change_amount: change > 0 ? change : 0
+                }) // Cierra JSON
+            }).then(res => res.json()).then(data => { // Procesa respuesta del servidor
+                if(data.success) window.location.href = `/caja/ticket/${data.orderId}`; // Redirige al ticket imprimible
+                else showAlert('Error', 'No se pudo guardar el pedido', 'error'); // Informa fallo
+            }); // Cierra fetch
+        } // Cierra payAndSend
+        
+        renderCart(); // Inicializa vista vacía del carrito al cargar
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

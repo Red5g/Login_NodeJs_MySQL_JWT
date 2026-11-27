@@ -1,0 +1,1610 @@
+<!DOCTYPE html> <!-- Asegura el cumplimiento estricto de HTML5 para el uso de Canvas y APIs modernas -->
+<html lang="es" class="h-full bg-[#090d16]"> <!-- Define altura completa y fondo oscuro inicial para evitar destellos blancos al cargar -->
+<head> <!-- Agrupa metadatos, hojas de estilo, fuentes y configuración de tema antes de renderizar la vista -->
+    <meta charset="UTF-8"> <!-- Previene corrupción de caracteres en nombres de clientes, direcciones y contratos -->
+    <title>Eventos — Snacks & More</title> <!-- Identifica el módulo operativo de fiestas infantiles en el navegador -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Habilita clases utilitarias dinámicas sin requerir compilación previa en el servidor -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía clara para agilizar la lectura visual de estados y acciones -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"> <!-- Combina tipografía legible para UI con fuente monoespaciada para alinear cifras monetarias -->
+    <script> // Inicia bloque de configuración visual y detección temprana de tema
+        tailwind.config = { // Extiende Tailwind con la identidad visual y paleta personalizada del negocio
+            darkMode: 'class', // Permite alternar manualmente entre modo oscuro y claro mediante una clase en <html>
+            theme: { // Personaliza los tokens del sistema de diseño
+                extend: { // Conserva las utilidades estándar de Tailwind añadiendo valores propios
+                    colors: { // Define la paleta corporativa del módulo
+                        brand: { blue: '#0d6efd', pink: '#ec4899', purple: '#9333ea', lightBlue: '#e7f1ff', dark: '#090d16', card: '#111625', yellow: '#facc15' } // Estandariza colores corporativos para mantener coherencia entre módulos
+                    }, // Cierra definición de colores
+                    fontFamily: { sans: ['Poppins', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } // Asigna las fuentes importadas a las utilidades estándar de Tailwind
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración de Tailwind
+        if (localStorage.getItem('theme') === 'light') { // Evalúa la preferencia de tema antes de pintar el DOM para evitar parpadeos (FOUC)
+            document.documentElement.classList.remove('dark'); // Retira el modo oscuro si el usuario eligió tema claro previamente
+            document.documentElement.classList.add('light'); // Activa las reglas CSS específicas del modo claro
+        } else { // Aplica el tema oscuro predeterminado cuando no hay selección clara guardada
+            document.documentElement.classList.add('dark'); // Mantiene el modo oscuro por defecto para reducir fatiga visual en jornadas largas
+            document.documentElement.classList.remove('light'); // Asegura que no coexistan clases contradictorias de tema
+        } // Cierra evaluación inicial de tema
+    </script> <!-- Cierra script de configuración -->
+    <style> /* Define reglas CSS personalizadas para scrollbars, paneles translúcidos y adaptación a modo claro */
+        ::-webkit-scrollbar { width: 6px; height: 6px; } /* Estiliza las barras de desplazamiento para que no rompan la estética oscura */
+        ::-webkit-scrollbar-track { background: #0f172a; } /* Integra el riel del scroll con el fondo de los contenedores */
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; } /* Da contraste sutil al indicador de posición sin distraer */
+        .glass-panel { background: #111625; border: 1px solid rgba(255, 255, 255, 0.08); } /* Crea jerarquía visual entre tarjetas y el fondo principal */
+
+        html.light body { background-color: #f8fafc; color: #1e293b; } /* Adapta el lienzo base para ambientes con alta iluminación */
+        html.light .glass-panel { background: #ffffff; border: 1px solid #e2e8f0; } /* Mantiene la separación de tarjetas usando bordes suaves en modo claro */
+        html.light header { background-color: #ffffff; border-bottom: 1px solid #e2e8f0; } /* Asegura legibilidad de la barra superior al cambiar de tema */
+        html.light .bg-slate-900, html.light .bg-\[\#111625\] { background-color: #ffffff; border-color: #e2e8f0; } /* Sobrescribe fondos oscuros fijos cuando se activa el tema claro */
+        html.light .bg-slate-950, html.light .bg-\[\#090d16\] { background-color: #f1f5f9; border-color: #cbd5e1; color: #1e293b; } /* Ajusta contenedores anidados para conservar contraste en modo claro */
+        html.light .text-white { color: #0f172a; } /* Invierte textos blancos para evitar texto invisible sobre fondos claros */
+        html.light .text-slate-300 { color: #475569; } /* Ajusta textos secundarios manteniendo jerarquía tipográfica */
+        html.light .text-slate-400 { color: #64748b; } /* Mantiene legibles las etiquetas descriptivas en tema claro */
+        html.light .border-slate-800 { border-color: #e2e8f0; } /* Suaviza divisores internos en modo claro */
+        html.light .border-slate-700 { border-color: #cbd5e1; } /* Delimita bordes de inputs en modo claro */
+        html.light input, html.light select, html.light textarea { background-color: #ffffff; color: #1e293b; border-color: #cbd5e1; } /* Garantiza contraste y legibilidad dentro de controles de formulario */
+
+        input, select { font-size: 0.95rem !important; padding: 0.7rem 0.85rem !important; } /* Amplía el área táctil de los campos para facilitar su uso en tablets de mostrador */
+        label { font-size: 0.85rem !important; margin-bottom: 0.3rem; display: block; } /* Separa claramente cada etiqueta de su campo para evitar errores de captura */
+        input:disabled { opacity: 0.5; cursor: not-allowed; } /* Comunica visualmente cuando un campo no es editable */
+    </style> <!-- Cierra estilos personalizados -->
+</head> <!-- Cierra cabecera del documento -->
+<body class="h-full text-slate-100 font-sans flex flex-col overflow-x-hidden transition-colors duration-300"> <!-- Estructura layout vertical evitando desbordamiento horizontal en móviles -->
+
+    <!-- HEADER -->
+    <header class="bg-[#0f172a] border-b border-slate-800 px-4 py-3 flex-none z-30 sticky top-0 shadow-2xl transition-colors"> <!-- Fija la navegación en la parte superior para cambiar de pestaña sin hacer scroll -->
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4"> <!-- Limita el ancho máximo y adapta la distribución en pantallas pequeñas -->
+            <div class="flex items-center space-x-3 w-full md:w-auto"> <!-- Agrupa logotipo y título del módulo -->
+                <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Provee fondo blanco al logotipo para preservar sus colores originales -->
+                    <img src="/img/logo/snacks-more.png" alt="Logo" class="h-14"> <!-- Refuerza la identidad de marca en la estación de trabajo -->
+                </div> <!-- Cierra contenedor de logo -->
+                <div> <!-- Agrupa encabezados de contexto -->
+                    <h1 class="font-black text-base tracking-wide text-brand-blue">RENTA DE ESPACIOS PARA FIESTAS</h1> <!-- Comunica el alcance operativo del módulo -->
+                    <p class="text-[11px] text-slate-400 uppercase tracking-wider">Control de Disponibilidad y Depósitos</p> <!-- Resume las responsabilidades críticas del operador -->
+                </div> <!-- Cierra bloque de títulos -->
+            </div> <!-- Cierra sección izquierda del header -->
+
+            <!-- PESTAÑAS -->
+            <div class="bg-[#090d16] p-1.5 rounded-xl border border-slate-800 flex text-xs font-semibold overflow-x-auto w-full md:w-auto justify-center"> <!-- Agrupa sub-vistas tipo SPA para evitar recargas y pérdida de estado en el formulario -->
+                <button onclick="switchModuleView('booking')" id="nav-booking" class="px-4 py-2 rounded-lg transition-all flex items-center space-x-2 bg-brand-blue text-white font-bold shadow whitespace-nowrap"> <!-- Activa el flujo de cotización y creación de reservas -->
+                    <i class="fa-solid fa-calendar-plus"></i><span>Nueva Reserva</span> <!-- Icono y etiqueta de pestaña -->
+                </button> <!-- Cierra botón Nueva Reserva -->
+                <button onclick="switchModuleView('events')" id="nav-events" class="px-4 py-2 rounded-lg transition-all flex items-center space-x-2 text-slate-400 hover:text-white whitespace-nowrap"> <!-- Permite gestionar eventos próximos, liquidaciones y check-outs -->
+                    <i class="fa-solid fa-list-check"></i><span>Eventos Activos</span> <!-- Icono y etiqueta de pestaña -->
+                </button> <!-- Cierra botón Eventos Activos -->
+                <button onclick="switchModuleView('history')" id="nav-history" class="px-4 py-2 rounded-lg transition-all flex items-center space-x-2 text-slate-400 hover:text-white whitespace-nowrap"> <!-- Consulta eventos finalizados o cancelados para auditoría -->
+                    <i class="fa-solid fa-clock-rotate-left"></i><span>Historial</span> <!-- Icono y etiqueta de pestaña -->
+                </button> <!-- Cierra botón Historial -->
+                <% if (user.role === 'administrador') { %> <!-- Restringe el acceso al CRUD de precios y paquetes únicamente a perfiles administrativos -->
+                <button onclick="switchModuleView('rooms')" id="nav-rooms" class="px-4 py-2 rounded-lg transition-all flex items-center space-x-2 text-slate-400 hover:text-white whitespace-nowrap"> <!-- Abre la administración de paquetes y garantías base -->
+                    <i class="fa-solid fa-door-open"></i><span>Catálogo</span> <!-- Icono y etiqueta de pestaña -->
+                </button> <!-- Cierra botón Catálogo -->
+                <% } %> <!-- Cierra condición de administrador -->
+            </div> <!-- Cierra contenedor de pestañas -->
+
+            <!-- CONTROLES DE USUARIO -->
+            <div class="flex items-center justify-end gap-2 w-full md:w-auto"> <!-- Agrupa información de sesión, tema y navegación de salida -->
+                <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-2 rounded-lg text-xs font-bold flex items-center capitalize"> <!-- Muestra quién opera la terminal para trazabilidad de movimientos -->
+                    <i class="fa-solid fa-user-shield mr-2 text-base"></i> <%= user.name %> <!-- Renderiza únicamente el nombre del usuario activo -->
+                </span> <!-- Cierra insignia de usuario -->
+                <button id="theme-toggle" class="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition border border-slate-700"> <!-- Permite adaptar el brillo de interfaz según la luz ambiental del local -->
+                    <i id="theme-icon" class="fa-solid fa-sun text-yellow-400"></i> <!-- Icono que alterna entre sol y luna -->
+                </button> <!-- Cierra botón de tema -->
+                <% if(user.role === 'administrador') { %> <!-- Diferencia la salida según jerarquía: el admin vuelve a su panel; el operativo cierra sesión -->
+                <a href="/admin" class="px-4 py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-xs hover:bg-slate-600 transition flex items-center"> <!-- Retorna al tablero central de administración -->
+                    <i class="fa-solid fa-house mr-2"></i> Volver al inicio <!-- Etiqueta de retorno -->
+                </a> <!-- Cierra enlace admin -->
+                <% } else { %> <!-- Rama para usuarios operativos de eventos -->
+                <a href="/logout" class="px-4 py-2 rounded-lg bg-red-900/30 text-red-400 font-bold text-xs hover:bg-red-900/50 transition flex items-center border border-red-900/50"> <!-- Cierra la sesión activa para proteger la terminal entre turnos -->
+                    <i class="fa-solid fa-right-from-bracket mr-2"></i> Salir <!-- Etiqueta de cierre de sesión -->
+                </a> <!-- Cierra enlace logout -->
+                <% } %> <!-- Cierra bifurcación de salida -->
+            </div> <!-- Cierra controles de usuario -->
+        </div> <!-- Cierra contenedor interno del header -->
+    </header> <!-- Cierra cabecera global -->
+
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 max-w-7xl mx-auto w-full"> <!-- Permite desplazamiento independiente del contenido manteniendo el header fijo -->
+        <!-- ALERTAS DE SERVIDOR -->
+        <% if (typeof estado !== 'undefined' && estado) { %> <!-- Verifica de forma segura si el backend envió un código de retroalimentación tras un POST -->
+            <div id="server-alert" class="mb-6 px-4 py-3 rounded-xl text-sm font-mono font-bold border flex items-center transition-opacity duration-500 <%= estado.includes('error') ? 'bg-red-950/80 border-red-800 text-red-300' : 'bg-emerald-950/80 border-emerald-800 text-emerald-300' %>"> <!-- Adapta color e icono según si la operación fue exitosa o fallida -->
+                <i class="fa-solid <%= estado.includes('error') ? 'fa-circle-exclamation' : 'fa-circle-info' %> mr-2.5"></i> <!-- Icono contextual de éxito o error -->
+                <% if (estado === 'creado') { %>¡Reserva <%= typeof code !== 'undefined' && code ? code : '' %> confirmada exitosamente con contrato firmado!<% } %> <!-- Muestra el folio generado para entregar comprobante al cliente -->
+                <% if (estado === 'finalizado') { %>Evento finalizado y garantía procesada correctamente.<% } %> <!-- Confirma el cierre contable y liberación del espacio -->
+                <% if (estado === 'actualizado') { %>Estatus del evento actualizado.<% } %> <!-- Retroalimenta cuando un evento apartado pasa a liquidado -->
+                <% if (estado === 'salon-creado') { %>Paquete agregado al catálogo.<% } %> <!-- Confirma el alta de un nuevo paquete -->
+                <% if (estado === 'salon-actualizado') { %>Paquete actualizado correctamente.<% } %> <!-- Confirma la edición de tarifas o capacidad -->
+                <% if (estado === 'salon-eliminado') { %>Paquete desactivado.<% } %> <!-- Informa la baja lógica del paquete sin romper historial previo -->
+                <% if (estado === 'error-ocupado') { %>El salón o uno de los brincolines seleccionados ya está ocupado en esa fecha.<% } %> <!-- Previene doble reservación (overbooking) detectada en servidor -->
+                <% if (estado === 'error') { %>Ocurrió un error al procesar la solicitud, revisa los datos.<% } %> <!-- Mensaje genérico de respaldo ante fallos inesperados -->
+            </div> <!-- Cierra banner de alerta de servidor -->
+        <% } %> <!-- Cierra verificación de estado -->
+
+        <!-- BANNER DINÁMICO DE VALIDACIÓN -->
+        <div id="client-alert" class="hidden mb-6 px-4 py-3 rounded-xl text-sm font-mono font-bold border bg-red-950/90 border-red-800 text-red-300 flex items-center transition-opacity duration-500"> <!-- Centraliza errores de validación en cliente sin usar alertas bloqueantes del navegador -->
+            <i class="fa-solid fa-circle-info mr-2.5"></i> <!-- Icono informativo de advertencia -->
+            <span id="client-alert-text">Complete todos los datos obligatorios del responsable del evento.</span> <!-- Texto actualizado dinámicamente según la regla incumplida -->
+        </div> <!-- Cierra banner de alerta en cliente -->
+
+        <!-- =========================================================
+             VISTA 1: NUEVA RESERVA
+             ========================================================= -->
+        <section id="view-booking" class="space-y-8"> <!-- Contenedor principal del asistente de cotización y contratación -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"> <!-- Divide captura de datos (8 cols) y cotización fija en vivo (4 cols) -->
+
+                <!-- COLUMNA IZQUIERDA (8 cols) -->
+                <div class="lg:col-span-8 space-y-6"> <!-- Agrupa los 4 pasos secuenciales de configuración del evento -->
+
+                    <!-- PASO 1: FECHA, INVITADOS Y SALÓN -->
+                    <div class="glass-panel p-6 rounded-2xl space-y-5"> <!-- Tarjeta del paso 1 -->
+                        <h2 class="text-sm font-extrabold text-white uppercase tracking-wider flex items-center border-b border-slate-800 pb-3"> <!-- Guía secuencialmente al cajero durante la cotización -->
+                            <span class="w-7 h-7 rounded-full bg-brand-blue text-white flex items-center justify-center mr-3 font-mono text-xs">1</span> <!-- Indicador numérico de paso -->
+                            Fecha, Horario, Invitados y Paquete <!-- Título del paso -->
+                        </h2> <!-- Cierra encabezado paso 1 -->
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"> <!-- Rejilla responsiva para parámetros temporales y de aforo -->
+                            <div> <!-- Campo fecha -->
+                                <label class="font-semibold text-slate-300">Fecha del Evento <span class="text-brand-pink">*</span></label> <!-- Etiqueta obligatoria -->
+                                <input type="date" name="event_date" id="event_date" required onchange="onDateOrGuestsChange()" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-pink focus:outline-none"> <!-- Dispara verificación de disponibilidad y regla de anticipo al cambiar fecha -->
+                                <small id="dateFeedback" class="text-red-400 font-bold hidden mt-1.5 block"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Paquete ocupado en esta fecha</small> <!-- Alerta inmediata si el salón ya tiene reserva en la fecha elegida -->
+                            </div> <!-- Cierra campo fecha -->
+                            <div> <!-- Campo número de asistentes -->
+                                <label class="font-semibold text-slate-300">Número de Asistentes <span class="text-brand-pink">*</span></label> <!-- Etiqueta obligatoria -->
+                                <div class="relative"> <!-- Permite posicionar el sufijo de unidad dentro del campo -->
+                                    <input type="number" name="guest_count" id="guest_count" value="25" min="1" required oninput="onDateOrGuestsChange()" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono pr-16 focus:border-brand-pink focus:outline-none"> <!-- Deshabilita automáticamente paquetes cuya capacidad sea insuficiente -->
+                                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 pointer-events-none">pers.</span> <!-- Clarifica la unidad sin interferir con el clic dentro del input -->
+                                </div> <!-- Cierra contenedor relativo -->
+                            </div> <!-- Cierra campo asistentes -->
+                            <div> <!-- Campo hora inicio -->
+                                <label class="font-semibold text-slate-300">Hora de Inicio <span class="text-brand-pink">*</span></label> <!-- Etiqueta obligatoria -->
+                                <input type="time" name="event_start_time" id="event_start_time" required value="14:00" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-pink focus:outline-none"> <!-- Define la apertura del salón y se plasma en el contrato -->
+                            </div> <!-- Cierra campo hora inicio -->
+                            <div> <!-- Campo hora fin -->
+                                <label class="font-semibold text-slate-300">Hora de Fin <span class="text-brand-pink">*</span></label> <!-- Etiqueta obligatoria -->
+                                <input type="time" name="event_end_time" id="event_end_time" required value="18:00" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-pink focus:outline-none"> <!-- Establece el límite horario para iniciar el check-out -->
+                            </div> <!-- Cierra campo hora fin -->
+                        </div> <!-- Cierra rejilla de parámetros -->
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2" id="rooms-container"></div> <!-- Contenedor poblado dinámicamente según el aforo capturado -->
+                        <input type="hidden" name="room_id" id="room_id" required> <!-- Almacena el ID del paquete elegido mediante tarjetas interactivas -->
+                    </div> <!-- Cierra tarjeta paso 1 -->
+
+                    <!-- PASO 2: MODALIDAD DE RENTA Y SERVICIOS -->
+                    <div class="glass-panel p-6 rounded-2xl space-y-5"> <!-- Tarjeta del paso 2 -->
+                        <h2 class="text-sm font-extrabold text-white uppercase tracking-wider flex items-center border-b border-slate-800 pb-3"> <!-- Encabezado paso 2 -->
+                            <span class="w-7 h-7 rounded-full bg-brand-purple text-white flex items-center justify-center mr-3 font-mono text-xs">2</span> <!-- Indicador numérico -->
+                            Modalidad de Renta y Servicios <!-- Título del paso -->
+                        </h2> <!-- Cierra encabezado paso 2 -->
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5"> <!-- Comparativa interactiva entre paquete con comida vs solo renta de salón -->
+                            <div id="opt-food-yes" onclick="selectFoodOption(true)" class="cursor-pointer p-5 rounded-xl border-2 border-brand-purple bg-brand-purple/10 space-y-3 transition-all"> <!-- Tarjeta seleccionable que habilita el menú de cocina y restringe comida externa -->
+                                <div class="flex items-center justify-between gap-2"> <!-- Cabecera de opción con alimentos -->
+                                    <span class="font-bold text-base text-white flex items-center"> <!-- Título opción -->
+                                        <i class="fa-solid fa-burger text-brand-yellow mr-2"></i> Con Alimentos <!-- Icono y texto -->
+                                    </span> <!-- Cierra título -->
+                                    <span class="text-[11px] font-bold bg-brand-purple text-white px-2.5 py-1 rounded-md whitespace-nowrap">Incluye Menú Restaurante</span> <!-- Etiqueta distintiva -->
+                                </div> <!-- Cierra cabecera opción -->
+                                <ul class="text-xs text-slate-300 space-y-2 font-mono"> <!-- Lista de beneficios y restricciones -->
+                                    <li class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-2"></i> Mobiliario (Sillas, Mesas, Manteles)</li> <!-- Beneficio incluido -->
+                                    <li class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-2"></i> Desechables incluidos</li> <!-- Beneficio incluido -->
+                                    <li class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-2"></i> Hamburguesas con todo & Pizzas</li> <!-- Ejemplos del menú -->
+                                    <li class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-2"></i> Refrescos familiares en botella grande</li> <!-- Bebidas incluidas -->
+                                    <li class="flex items-center text-red-400"><i class="fa-solid fa-ban mr-2"></i> NO vendedores externos permitidos</li> <!-- Cláusula de exclusividad -->
+                                </ul> <!-- Cierra lista -->
+                            </div> <!-- Cierra tarjeta Con Alimentos -->
+
+                            <div id="opt-food-no" onclick="selectFoodOption(false)" class="cursor-pointer p-5 rounded-xl border border-slate-800 bg-[#090d16] hover:border-slate-600 space-y-3 transition-all"> <!-- Alternativa de solo renta de espacio con cláusula explícita de limpieza -->
+                                <div class="flex items-center justify-between gap-2"> <!-- Cabecera de opción sin alimentos -->
+                                    <span class="font-bold text-base text-white flex items-center"> <!-- Título opción -->
+                                        <i class="fa-solid fa-utensils text-slate-400 mr-2"></i> Sin Alimentos <!-- Icono y texto -->
+                                    </span> <!-- Cierra título -->
+                                    <span class="text-[11px] font-bold bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md whitespace-nowrap">Cliente trae comida</span> <!-- Etiqueta distintiva -->
+                                </div> <!-- Cierra cabecera opción -->
+                                <ul class="text-xs text-slate-300 space-y-2 font-mono"> <!-- Lista de condiciones sin alimentos -->
+                                    <li class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-2"></i> Mobiliario (Sillas, Mesas, Manteles)</li> <!-- Beneficio incluido -->
+                                    <li class="flex items-center text-red-400"><i class="fa-solid fa-xmark mr-2"></i> NO incluye desechables</li> <!-- Exclusión explícita -->
+                                    <li class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-2"></i> Cliente puede llevar cualquier comida</li> <!-- Libertad de alimentos externos -->
+                                    <li class="flex items-center text-amber-400"><i class="fa-solid fa-broom mr-2"></i> Cliente debe entregar salón limpio</li> <!-- Compromiso de entrega limpia -->
+                                </ul> <!-- Cierra lista -->
+                            </div> <!-- Cierra tarjeta Sin Alimentos -->
+                        </div> <!-- Cierra rejilla de modalidades -->
+
+                        <input type="checkbox" name="includes_food" id="includes_food" checked class="hidden"> <!-- Sincroniza el estado booleano de las tarjetas visuales con un control estándar -->
+
+                        <!-- BANNER BOCINA DE SONIDO PROFESIONAL -->
+                        <div class="bg-[#090d16] p-4 rounded-xl border border-slate-800 flex items-center justify-between gap-4"> <!-- Aclara condiciones de uso del audio para evitar disputas durante el evento -->
+                            <div class="flex items-center space-x-3"> <!-- Agrupa icono y descripción de audio -->
+                                <div class="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-none"> <!-- Contenedor de icono -->
+                                    <i class="fa-solid fa-volume-high text-brand-yellow text-base"></i> <!-- Icono de sonido -->
+                                </div> <!-- Cierra icono -->
+                                <div> <!-- Descripción del servicio de audio -->
+                                    <p class="text-xs font-bold text-white">Bocina de Sonido Profesional</p> <!-- Título del equipo -->
+                                    <p class="text-[11px] text-slate-400">Incluida en ambas modalidades. Sin música precargada (el cliente vincula su música vía Bluetooth).</p> <!-- Aclaración de conectividad -->
+                                </div> <!-- Cierra descripción -->
+                            </div> <!-- Cierra bloque izquierdo -->
+                            <span class="text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-md whitespace-nowrap">INCLUIDA</span> <!-- Confirma gratuidad del equipo -->
+                        </div> <!-- Cierra banner de bocina -->
+
+                        <!-- MENÚ DE COMANDAS -->
+                        <div id="food-selection-section" class="bg-[#090d16] border border-brand-purple/40 rounded-2xl p-5 space-y-5 transition-all"> <!-- Permite pre-programar la orden de cocina junto con la reserva del salón -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3"> <!-- Cabecera de sección de catering -->
+                                <div> <!-- Título y subtítulo -->
+                                    <h3 class="text-sm font-black text-white uppercase tracking-wide flex items-center"> <!-- Encabezado de comanda -->
+                                        <i class="fa-solid fa-kitchen-set text-brand-yellow mr-2"></i> Pedido de Alimentos para Cocina <!-- Icono y texto -->
+                                    </h3> <!-- Cierra encabezado -->
+                                    <p class="text-[11px] text-slate-400">Selecciona los platillos del menú y la hora exacta en que se servirán en la fiesta.</p> <!-- Instrucción operativa -->
+                                </div> <!-- Cierra textos -->
+                                <span class="text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-lg w-fit"> <!-- Insignia de beneficio -->
+                                    <i class="fa-solid fa-tag mr-1"></i> Tarifa Preferencial Evento <!-- Destaca descuento especial para fiestas -->
+                                </span> <!-- Cierra insignia -->
+                            </div> <!-- Cierra cabecera de catering -->
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4"> <!-- Parámetros de horario de servicio y descuento -->
+                                <div> <!-- Campo hora de servicio -->
+                                    <label class="font-semibold text-slate-300">Hora en que se servirá la comida <span class="text-brand-pink">*</span></label> <!-- Etiqueta obligatoria -->
+                                    <input type="time" id="food_service_time" value="15:00" onchange="calculateTotal()" class="w-full bg-[#111625] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-purple focus:outline-none"> <!-- Indica a cocina cuándo iniciar la preparación masiva del evento -->
+                                    <small class="text-[11px] text-slate-400 mt-1 block">Se programará en cocina para la fecha del evento.</small> <!-- Nota aclaratoria -->
+                                </div> <!-- Cierra campo hora -->
+                                <div> <!-- Campo porcentaje de descuento -->
+                                    <label class="font-semibold text-slate-300">Descuento (%) - Máx 50%</label> <!-- Etiqueta con tope -->
+                                    <div class="relative"> <!-- Posiciona símbolo % dentro del input -->
+                                        <input type="number" id="food_discount_pct" value="15" min="0" max="50" step="1" oninput="calculateTotal()" class="w-full bg-[#111625] border border-slate-700 rounded-xl text-emerald-400 font-bold font-mono pr-12 focus:border-emerald-500 focus:outline-none"> <!-- Permite otorgar descuento por volumen acotado a un máximo del 50% -->
+                                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">%</span> <!-- Sufijo porcentual -->
+                                    </div> <!-- Cierra contenedor relativo -->
+                                    <small class="text-[11px] text-slate-400 mt-1 block">Descuento aplicado sobre el total de platillos.</small> <!-- Aclara que el descuento no afecta la renta del salón -->
+                                </div> <!-- Cierra campo descuento -->
+                            </div> <!-- Cierra rejilla de parámetros de comida -->
+
+                            <div class="space-y-3"> <!-- Explorador de recetas del catálogo -->
+                                <div class="flex flex-col sm:flex-row gap-3 justify-between"> <!-- Barra de categorías y búsqueda rápida -->
+                                    <div id="food-category-tabs" class="flex flex-wrap gap-1.5"></div> <!-- Agrupa recetas por categoría para agilizar la captura en mostrador -->
+                                    <input type="text" id="food-search" oninput="renderFoodMenu()" placeholder="Buscar platillo..." class="bg-[#111625] border border-slate-700 rounded-xl text-xs text-white px-3 py-2 sm:w-56 focus:border-brand-purple focus:outline-none"> <!-- Filtra el catálogo en vivo sin recargar la página -->
+                                </div> <!-- Cierra barra de filtros -->
+                                <div id="food-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1"></div> <!-- Limita la altura del catálogo con scroll interno para no desplazar el resumen de pago -->
+                            </div> <!-- Cierra explorador de recetas -->
+
+                            <div class="border-t border-slate-800 pt-4 space-y-3"> <!-- Carrito de platillos seleccionados -->
+                                <div class="flex items-center justify-between"> <!-- Cabecera del carrito -->
+                                    <h4 class="text-xs font-extrabold text-slate-300 uppercase tracking-wider">Alimentos Seleccionados para el Evento</h4> <!-- Título -->
+                                    <span id="food-items-count" class="text-xs font-mono text-brand-yellow font-bold">0 platillos</span> <!-- Resume el volumen total de porciones agregadas -->
+                                </div> <!-- Cierra cabecera carrito -->
+
+                                <div id="selected-food-list" class="space-y-2"> <!-- Contenedor dinámico de renglones agregados -->
+                                    <p class="text-xs text-slate-500 font-mono text-center py-4 bg-[#111625] rounded-xl border border-dashed border-slate-800"> <!-- Mensaje de estado vacío -->
+                                        Aún no has agregado alimentos del menú. <!-- Guía inicial -->
+                                    </p> <!-- Cierra mensaje vacío -->
+                                </div> <!-- Cierra lista de alimentos -->
+
+                                <div class="bg-[#111625] p-4 rounded-xl border border-slate-800 space-y-1.5 text-xs font-mono"> <!-- Desglosa subtotal, ahorro y neto para total transparencia con el cliente -->
+                                    <div class="flex justify-between text-slate-400"> <!-- Fila subtotal -->
+                                        <span>Subtotal Platillos:</span> <!-- Etiqueta -->
+                                        <span id="food_subtotal_display">$0.00</span> <!-- Monto bruto -->
+                                    </div> <!-- Cierra fila subtotal -->
+                                    <div class="flex justify-between text-emerald-400"> <!-- Fila ahorro -->
+                                        <span>Descuento Evento (<span id="food_discount_label">15</span>%):</span> <!-- Porcentaje aplicado -->
+                                        <span id="food_discount_display">-$0.00</span> <!-- Monto descontado -->
+                                    </div> <!-- Cierra fila ahorro -->
+                                    <div class="flex justify-between text-sm font-black text-white border-t border-slate-800 pt-1.5"> <!-- Fila total neto comida -->
+                                        <span>Total Alimentos con Descuento:</span> <!-- Etiqueta -->
+                                        <span id="food_net_display" class="text-brand-yellow">$0.00</span> <!-- Monto final a cobrar por alimentos -->
+                                    </div> <!-- Cierra fila neto -->
+                                </div> <!-- Cierra resumen financiero de comida -->
+                            </div> <!-- Cierra sección carrito -->
+                        </div> <!-- Cierra sección menú de comandas -->
+                    </div> <!-- Cierra tarjeta paso 2 -->
+
+                    <!-- PASO 3: BRINCOLINES -->
+                    <div class="glass-panel p-6 rounded-2xl space-y-4"> <!-- Tarjeta del paso 3 -->
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-3"> <!-- Encabezado con contador de límite permitido -->
+                            <h2 class="text-sm font-extrabold text-white uppercase tracking-wider flex items-center"> <!-- Título paso 3 -->
+                                <span class="w-7 h-7 rounded-full bg-brand-blue text-white flex items-center justify-center mr-3 font-mono text-xs">3</span> <!-- Indicador numérico -->
+                                Selecciona tus Brincolines (Obligatorio) <!-- Texto -->
+                            </h2> <!-- Cierra título -->
+                            <span id="bouncy-limit-text" class="text-xs font-bold text-amber-950 bg-brand-yellow px-3 py-1 rounded-full">Máx 1</span> <!-- Indica visualmente el cupo permitido según el paquete elegido -->
+                        </div> <!-- Cierra encabezado paso 3 -->
+
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="bouncy-container"></div> <!-- Renderiza inflables aptos para interior mostrando disponibilidad real en esa fecha -->
+
+                        <p class="text-xs text-slate-400"><i class="fa-solid fa-circle-info text-brand-blue mr-1"></i> Paquetes Chico y Mediano incluyen 1 brincolín. Paquete Grande incluye hasta 2 sin costo extra. <strong class="text-white">Solo se muestran inflables aptos para salón.</strong></p> <!-- Explica reglas de inclusión por paquete -->
+                        <input type="hidden" id="selected_bouncers" name="selected_bouncers"> <!-- Serializa los nombres de los brincolines elegidos para guardarlos en la reserva -->
+                    </div> <!-- Cierra tarjeta paso 3 -->
+
+                    <!-- PASO 4: DATOS OBLIGATORIOS DEL RESPONSABLE Y FIRMA -->
+                    <div class="glass-panel p-6 rounded-2xl space-y-5"> <!-- Tarjeta del paso 4 -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3"> <!-- Encabezado con advertencia legal -->
+                            <h2 class="text-sm font-extrabold text-white uppercase tracking-wider flex items-center"> <!-- Título paso 4 -->
+                                <span class="w-7 h-7 rounded-full bg-brand-blue text-white flex items-center justify-center mr-3 font-mono text-xs">4</span> <!-- Indicador numérico -->
+                                Datos Obligatorios del Responsable y Firma (Contrato) <!-- Texto -->
+                            </h2> <!-- Cierra título -->
+                            <span class="text-[11px] font-bold bg-red-950/80 text-red-400 border border-red-900/70 px-3 py-1 rounded-md w-fit"> <!-- Exige presencia física del titular para respaldar la custodia de garantía -->
+                                Debe estar presente en el evento <!-- Regla de responsabilidad -->
+                            </span> <!-- Cierra insignia -->
+                        </div> <!-- Cierra encabezado paso 4 -->
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5"> <!-- Formulario de identificación y firma -->
+                            <div> <!-- Campo nombre completo -->
+                                <label class="font-semibold text-slate-300">Nombre Completo del Responsable <span class="text-brand-pink">*</span></label> <!-- Etiqueta -->
+                                <input type="text" name="responsible_name" id="resp_name" placeholder="Ej. Carlos Mendoza Gutiérrez" required class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-blue focus:outline-none"> <!-- Identifica al contratante legal en el contrato y búsqueda de check-out -->
+                            </div> <!-- Cierra campo nombre -->
+                            <div> <!-- Campo clave INE -->
+                                <label class="font-semibold text-slate-300">Identificación Oficial (INE 18 caracteres) <span class="text-brand-pink">*</span></label> <!-- Etiqueta -->
+                                <input type="text" name="responsible_ine" id="resp_ine" placeholder="Ej. ABCD123456HDFXYZ01" required maxlength="18" minlength="18" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-blue focus:outline-none"> <!-- Acota la longitud exacta de la clave de elector para evitar capturas incompletas -->
+                            </div> <!-- Cierra campo INE -->
+                            <div> <!-- Campo teléfono -->
+                                <label class="font-semibold text-slate-300">Teléfono Celular (10 dígitos) <span class="text-brand-pink">*</span></label> <!-- Etiqueta -->
+                                <input type="tel" name="responsible_phone" id="resp_phone" placeholder="Ej. 445-123-4567" required maxlength="12" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-blue focus:outline-none"> <!-- Asegura contacto directo para confirmación de horarios o emergencias -->
+                            </div> <!-- Cierra campo teléfono -->
+                            <div class="sm:col-span-2"> <!-- Campo dirección completa -->
+                                <label class="font-semibold text-slate-300">Dirección Particular Completa <span class="text-brand-pink">*</span></label> <!-- Etiqueta -->
+                                <input type="text" name="responsible_address" id="resp_address" placeholder="Calle, Número, Colonia, Ciudad" required class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono focus:border-brand-blue focus:outline-none"> <!-- Respaldo domiciliario del contrato de arrendamiento -->
+                            </div> <!-- Cierra campo dirección -->
+                            <div class="sm:col-span-2"> <!-- Área de firma manuscrita digital -->
+                                <div class="flex items-center justify-between mb-1"> <!-- Cabecera del lienzo de firma -->
+                                    <label class="font-semibold text-slate-300 m-0">Firma Digital del Responsable (Aceptación de Términos) <span class="text-brand-pink">*</span></label> <!-- Etiqueta -->
+                                    <button type="button" onclick="clearSignature()" class="text-xs font-semibold text-slate-400 hover:text-white underline">Limpiar Firma</button> <!-- Permite rehacer el trazo sin recargar toda la cotización -->
+                                </div> <!-- Cierra cabecera firma -->
+                                <div class="relative rounded-xl border border-slate-700 bg-[#090d16] overflow-hidden h-36"> <!-- Contenedor con bordes del pad de firma -->
+                                    <canvas id="signature-pad" class="w-full h-full cursor-crosshair block touch-none"></canvas> <!-- Bloquea gestos táctiles nativos (touch-none) para permitir firmar fluidamente con el dedo -->
+                                    <span id="signature-placeholder" class="absolute inset-0 flex items-center justify-center text-xs font-mono text-slate-500 pointer-events-none"> <!-- Guía al usuario sin interceptar eventos de puntero sobre el lienzo -->
+                                        Firme aquí con el mouse o pantalla táctil <!-- Instrucción visual -->
+                                    </span> <!-- Cierra placeholder -->
+                                </div> <!-- Cierra contenedor de canvas -->
+                            </div> <!-- Cierra bloque de firma -->
+                        </div> <!-- Cierra rejilla de datos del responsable -->
+                    </div> <!-- Cierra tarjeta paso 4 -->
+                </div> <!-- Cierra columna izquierda -->
+
+                <!-- COLUMNA DERECHA: RESUMEN DE COTIZACIÓN (4 cols) -->
+                <div class="lg:col-span-4 space-y-6"> <!-- Columna lateral de resumen financiero y cobro -->
+                    <div class="glass-panel p-6 rounded-2xl space-y-5 sticky top-24 border border-slate-800 shadow-2xl"> <!-- Mantiene visible el desglose financiero mientras el operador llena pasos largos -->
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3"> <!-- Encabezado del resumen -->
+                            <h3 class="font-black text-white text-base flex items-center"> <!-- Título -->
+                                <i class="fa-solid fa-receipt text-brand-pink mr-2"></i> Resumen de Cotización <!-- Icono y texto -->
+                            </h3> <!-- Cierra título -->
+                            <span id="policy-badge" class="text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded text-right leading-tight"> <!-- Informa de un vistazo si aplica apartado del 50% o liquidación forzosa -->
+                                Apartado 50% <!-- Estado inicial -->
+                            </span> <!-- Cierra insignia de política -->
+                        </div> <!-- Cierra encabezado resumen -->
+
+                        <div class="space-y-3 text-xs font-mono"> <!-- Desglose línea por línea de conceptos cobrados e incluidos -->
+                            <div class="flex justify-between text-slate-300"> <!-- Concepto renta base -->
+                                <span id="sum_room_label">Renta Paquete:</span> <!-- Nombre dinámico del salón -->
+                                <span id="sum_room" class="font-bold text-white">$0.00</span> <!-- Precio del paquete -->
+                            </div> <!-- Cierra fila paquete -->
+                            <div class="flex justify-between text-slate-300"> <!-- Concepto mobiliario -->
+                                <span id="sum_material">Mobiliario:</span> <!-- Cantidad calculada de sillas y mesas -->
+                                <span id="sum_material_text" class="text-emerald-400 font-bold">Incluido</span> <!-- Sin cargo extra -->
+                            </div> <!-- Cierra fila mobiliario -->
+                            <div class="flex justify-between text-slate-300"> <!-- Concepto alimentos -->
+                                <span id="sum_food_label">Modalidad Alimentos:</span> <!-- Muestra descuento aplicado -->
+                                <span id="sum_food" class="font-bold text-white">$0.00</span> <!-- Total neto de comida -->
+                            </div> <!-- Cierra fila alimentos -->
+                            <div class="flex justify-between text-slate-300"> <!-- Concepto brincolines -->
+                                <span>Brincolín(es) Seleccionados:</span> <!-- Etiqueta -->
+                                <span class="text-emerald-400 font-bold">Incluido</span> <!-- Sin cargo extra -->
+                            </div> <!-- Cierra fila brincolines -->
+                            <div class="flex justify-between text-slate-300"> <!-- Concepto audio -->
+                                <span>Bocina de Sonido:</span> <!-- Etiqueta -->
+                                <span class="text-emerald-400 font-bold">Incluida</span> <!-- Sin cargo extra -->
+                            </div> <!-- Cierra fila audio -->
+                            <div class="flex justify-between text-slate-300 border-t border-slate-800 pt-3"> <!-- Concepto garantía reembolsable -->
+                                <span>Depósito en Garantía (Limpieza/Daños):</span> <!-- Etiqueta -->
+                                <span id="sum_guarantee" class="font-bold text-brand-yellow">$1,000.00</span> <!-- Monto de custodia -->
+                            </div> <!-- Cierra fila garantía -->
+                            <div class="flex justify-between items-center text-lg font-black text-white border-t border-slate-800 pt-3"> <!-- Total general del contrato -->
+                                <span>Total Renta + Depósito:</span> <!-- Etiqueta -->
+                                <span id="sum_total" class="text-brand-pink text-xl">$1,000.00</span> <!-- Suma total formateada -->
+                            </div> <!-- Cierra fila total -->
+                        </div> <!-- Cierra desglose -->
+
+                        <input type="hidden" name="total" id="input_total"> <!-- Guarda el monto total numérico exacto sin símbolos de moneda para cálculos de cobro -->
+
+                        <!-- REGLA DE PAGO APLICADA -->
+                        <div class="bg-[#090d16] p-4 rounded-xl border border-slate-800 text-xs font-mono text-slate-400 space-y-1.5"> <!-- Explica al cliente el motivo del monto mínimo requerido hoy según cercanía de fecha -->
+                            <p class="text-brand-yellow font-bold flex items-center"> <!-- Título de alerta -->
+                                <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Regla de Pago Aplicada: <!-- Icono y texto -->
+                            </p> <!-- Cierra título -->
+                            <p id="payment_policy" class="leading-relaxed">Selecciona fecha para calcular la política.</p> <!-- Descripción dinámica de la regla financiera -->
+                        </div> <!-- Cierra caja de regla -->
+
+                        <!-- SELECTOR DE MODALIDAD DE COBRO -->
+                        <div class="bg-[#090d16] p-3 rounded-xl border border-slate-800 mb-3 space-y-2"> <!-- Opciones de cobro inicial -->
+                            <label class="font-bold text-xs text-brand-yellow uppercase">Modalidad de Cobro:</label> <!-- Etiqueta -->
+                            <div class="flex flex-col gap-2 text-xs font-mono"> <!-- Grupo de botones de radio -->
+                                <label id="row-anticipo" class="flex items-center cursor-pointer p-2 rounded hover:bg-slate-800 transition"> <!-- Opción de apartado parcial -->
+                                    <input type="radio" name="payment_mode" value="anticipo" checked onchange="updatePaymentMode()" class="mr-2 accent-brand-pink"> <!-- Permite apartar con el mínimo calculado cuando faltan más de 3 días -->
+                                    <span id="label-anticipo">Anticipo Mínimo</span> <!-- Muestra el monto mínimo calculado -->
+                                </label> <!-- Cierra opción anticipo -->
+                                <label class="flex items-center cursor-pointer p-2 rounded hover:bg-slate-800 transition"> <!-- Opción de pago completo -->
+                                    <input type="radio" name="payment_mode" value="total" onchange="updatePaymentMode()" class="mr-2 accent-brand-pink"> <!-- Permite liquidar el evento completo desde el momento de la reserva -->
+                                    <span id="label-total">Liquidación Total</span> <!-- Muestra el total general -->
+                                </label> <!-- Cierra opción total -->
+                            </div> <!-- Cierra grupo de radios -->
+                        </div> <!-- Cierra selector de cobro -->
+
+                        <div class="grid grid-cols-1 gap-3"> <!-- Campos de transacción en caja -->
+                            <div> <!-- Campo abono calculado -->
+                                <label class="font-semibold text-slate-300">Anticipo / Pago Inicial ($) <span class="text-[10px] text-slate-500">(Calculado)</span></label> <!-- Etiqueta -->
+                                <input type="number" name="deposit" id="deposit" step="0.01" required readonly class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-slate-400 font-mono cursor-not-allowed"> <!-- Bloquea edición manual para evitar que el cajero registre abonos inferiores a la política -->
+                            </div> <!-- Cierra campo abono -->
+                            <div> <!-- Campo método de pago -->
+                                <label class="font-semibold text-slate-300">Método de Pago</label> <!-- Etiqueta -->
+                                <select name="payment_type" id="payment_type" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono"> <!-- Clasifica el ingreso para el corte de caja correspondiente -->
+                                    <option value="efectivo">Efectivo</option> <!-- Pago en billetes/monedas -->
+                                    <option value="tarjeta">Tarjeta</option> <!-- Terminal bancaria -->
+                                    <option value="transferencia">Transferencia</option> <!-- Transferencia electrónica SPEI -->
+                                </select> <!-- Cierra selector método -->
+                            </div> <!-- Cierra campo método -->
+                            <div> <!-- Campo efectivo/monto recibido -->
+                                <label class="font-semibold text-slate-300">Monto Recibido ($)</label> <!-- Etiqueta -->
+                                <input type="number" name="received_amount" id="received_amount" step="0.01" oninput="calcChange()" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono transition-colors"> <!-- Calcula el cambio en tiempo real y alerta si el efectivo recibido no cubre el abono -->
+                            </div> <!-- Cierra campo monto recibido -->
+                            <div> <!-- Visor de cambio a devolver -->
+                                <label class="font-semibold text-slate-300">Cambio:</label> <!-- Etiqueta -->
+                                <div class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-emerald-400 font-black p-2.5 font-mono text-lg transition-colors" id="change_display">$0.00</div> <!-- Evita errores de cálculo mental en caja al devolver efectivo -->
+                            </div> <!-- Cierra visor de cambio -->
+                        </div> <!-- Cierra campos de transacción -->
+
+                        <div class="space-y-2.5 pt-2"> <!-- Botones de acción final -->
+                            <button type="button" id="btn-submit-booking" onclick="confirmAndSubmitBooking()" class="w-full bg-gradient-to-r from-brand-pink to-brand-purple hover:opacity-95 text-white font-black py-3.5 rounded-xl shadow-lg transition text-xs uppercase tracking-wider flex items-center justify-center space-x-2"> <!-- Valida reglas de negocio y firma antes de construir y enviar el formulario -->
+                                <i class="fa-solid fa-file-contract text-sm"></i> <!-- Icono de contrato -->
+                                <span>GENERAR CONTRATO Y CONFIRMAR RESERVA</span> <!-- Acción principal -->
+                            </button> <!-- Cierra botón confirmar -->
+
+                            <button type="button" onclick="previewContract()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 rounded-xl border border-slate-700 transition text-xs flex items-center justify-center space-x-2"> <!-- Permite al cliente leer cláusulas y términos antes de estampar su firma -->
+                                <i class="fa-solid fa-eye"></i> <!-- Icono vista previa -->
+                                <span>Previsualizar Contrato de Responsabilidad</span> <!-- Acción secundaria -->
+                            </button> <!-- Cierra botón vista previa -->
+                        </div> <!-- Cierra bloque de botones -->
+                    </div> <!-- Cierra tarjeta fija de resumen -->
+                </div> <!-- Cierra columna derecha -->
+            </div> <!-- Cierra rejilla de 12 columnas -->
+        </section> <!-- Cierra vista 1 -->
+
+        <!-- =========================================================
+             VISTA 2: EVENTOS ACTIVOS / GESTIÓN Y CHECK-OUT
+             ========================================================= -->
+        <section id="view-events" class="hidden space-y-6"> <!-- Oculta inicialmente para mantener la interfaz enfocada en una tarea a la vez -->
+            <div class="glass-panel p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4"> <!-- Barra superior de búsqueda y contexto -->
+                <div> <!-- Títulos descriptivos -->
+                    <h2 class="text-lg font-black text-white flex items-center"> <!-- Encabezado de gestión -->
+                        <i class="fa-solid fa-list-check text-brand-pink mr-2.5"></i> Gestión de Eventos, Entrega de Llaves y Reembolso de Cuota <!-- Texto -->
+                    </h2> <!-- Cierra encabezado -->
+                    <p class="text-xs text-slate-400 mt-1">Validación presencial del responsable, Check-in y checklist final de entrega para devolución o retención de garantía.</p> <!-- Guía operativa -->
+                </div> <!-- Cierra bloque izquierdo -->
+                <div class="w-full md:w-72"> <!-- Contenedor de buscador -->
+                    <input type="text" id="search-active-events" oninput="filterActiveEvents()" placeholder="Buscar por responsable" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-xs text-white font-mono focus:border-brand-pink focus:outline-none"> <!-- Localiza rápidamente la tarjeta del cliente cuando llega al salón -->
+                </div> <!-- Cierra buscador -->
+            </div> <!-- Cierra barra superior -->
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="active-events-grid"> <!-- Rejilla de tarjetas de eventos vigentes -->
+                <% (bookings || []).forEach(b => { // Protege contra valores nulos si no existen reservas activas en la base de datos
+                    const garantiaEvento = parseFloat(b.garantia_cobrada || b.garantia_base || 1000); // Prioriza la garantía históricamente cobrada sobre la tarifa actual del catálogo
+                %> <!-- Cierra bloque de preparación por evento -->
+                    <div class="event-card glass-panel p-5 rounded-2xl border border-slate-800 hover:border-brand-purple transition flex flex-col" data-responsible="<%= (b.responsible_name || '').toLowerCase() %>"> <!-- Indexa el nombre en minúsculas para filtrado instantáneo sin consultar al servidor -->
+                        <div class="flex justify-between items-start border-b border-slate-800 pb-3 mb-3"> <!-- Cabecera con folio y paquete -->
+                            <div> <!-- Folio y titular -->
+                                <span class="text-xs font-black font-mono text-brand-pink"><%= b.booking_code || ('EVT-' + (4000 + b.id)) %></span> <!-- Genera un folio legible de respaldo si el registro carece de código personalizado -->
+                                <div class="text-base font-bold text-white"><%= b.responsible_name %></div> <!-- Nombre del contratante -->
+                            </div> <!-- Cierra bloque izquierdo -->
+                            <span class="text-xs font-bold px-3 py-1 rounded-md bg-brand-purple/20 text-purple-300 border border-brand-purple/40 capitalize"> <!-- Etiqueta de paquete -->
+                                <%= b.room_size || b.room_name %> <!-- Tamaño o nombre del salón -->
+                            </span> <!-- Cierra insignia -->
+                        </div> <!-- Cierra cabecera de tarjeta -->
+
+                        <div class="text-xs text-slate-300 space-y-2.5 font-mono mb-4 flex-1"> <!-- Detalles logísticos del evento -->
+                            <div class="flex items-center"><i class="fa-solid fa-calendar text-brand-yellow w-5"></i> Fecha: <%= new Date(b.event_date).toISOString().split('T')[0] %></div> <!-- Extrae solo la fecha YYYY-MM-DD evitando desfases por zona horaria local -->
+                            <div class="flex items-center"><i class="fa-solid fa-clock text-brand-blue w-5"></i> Horario: <%= b.event_start_time ? b.event_start_time.slice(0,5) : 'N/A' %> - <%= b.event_end_time ? b.event_end_time.slice(0,5) : 'N/A' %> hrs</div> <!-- Recorta segundos de tipo TIME SQL para mostrar formato limpio HH:MM -->
+                            <div class="flex items-center"><i class="fa-solid fa-users text-brand-blue w-5"></i> Invitados: <%= b.guest_count %> personas</div> <!-- Aforo contratado -->
+                            <div class="flex items-center"><i class="fa-solid fa-phone text-emerald-400 w-5"></i> <%= b.responsible_phone %> (INE: <%= b.responsible_ine %>)</div> <!-- Permite cotejar la identificación física del titular al entregar el salón -->
+                            <div class="flex items-center truncate"><i class="fa-solid fa-shapes text-brand-pink w-5"></i> <%= b.selected_bouncers || 'Sin brincolín' %></div> <!-- Indica al personal operativo qué inflables debe instalar antes del evento -->
+                            <% if (b.includes_food) { %> <!-- Muestra alerta de servicio de comida solo cuando el evento contrató catering -->
+                                <div class="flex items-center text-amber-300"><i class="fa-solid fa-utensils text-brand-yellow w-5"></i> Comida: <%= b.food_service_time ? b.food_service_time.slice(0,5) + ' hrs' : 'Incluida' %></div> <!-- Hora pactada para servir alimentos -->
+                            <% } %> <!-- Cierra condición de comida -->
+                        </div> <!-- Cierra detalles logísticos -->
+
+                        <div class="bg-[#090d16] px-4 py-3 rounded-xl border border-slate-800 flex justify-between items-center text-xs font-mono mb-4"> <!-- Indicador de depósito retenido -->
+                            <span class="text-slate-400">Garantía Retenida:</span> <!-- Etiqueta -->
+                            <span class="font-bold text-brand-yellow">$<%= Number(garantiaEvento).toLocaleString('es-MX', { minimumFractionDigits: 2 }) %></span> <!-- Muestra el fondo en custodia disponible para reembolso o retención -->
+                        </div> <!-- Cierra bloque de garantía -->
+
+                        <div class="flex flex-col gap-2 mt-auto"> <!-- Acciones operativas de liquidación y cierre -->
+                            <% if(b.status === 'apartado') { %> <!-- Habilita el botón de liquidación únicamente si el cliente aún tiene saldo pendiente -->
+                                <form action="/rentas/eventos/<%= b.id %>/status" method="POST" class="w-full"> <!-- Formulario de liquidación -->
+                                    <input type="hidden" name="new_status" value="pagado"> <!-- Transiciona el estado financiero del evento a completamente pagado -->
+                                    <button class="w-full py-2.5 bg-brand-blue hover:bg-blue-600 text-white font-bold rounded-xl text-xs transition"> <!-- Botón liquidar -->
+                                        Liquidar Saldo (Pagó: $<%= Number(b.deposit || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 }) %>) <!-- Muestra el anticipo previamente abonado -->
+                                    </button> <!-- Cierra botón liquidar -->
+                                </form> <!-- Cierra formulario liquidación -->
+                            <% } %> <!-- Cierra condición apartado -->
+                            <button onclick="openCheckout(<%= b.id %>, '<%= b.responsible_name.replace(/'/g, "\\'") %>', <%= garantiaEvento %>)" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs uppercase tracking-wider transition flex items-center justify-center"> <!-- Escapa apóstrofes en nombres para evitar romper la sintaxis del atributo onclick -->
+                                <i class="fa-solid fa-clipboard-check mr-2"></i> CHECK-OUT Y DEVOLUCIÓN DE CUOTA <!-- Abre modal de inspección final -->
+                            </button> <!-- Cierra botón check-out -->
+                        </div> <!-- Cierra acciones de tarjeta -->
+                    </div> <!-- Cierra tarjeta de evento -->
+                <% }) %> <!-- Cierra iteración de reservas activas -->
+            </div> <!-- Cierra rejilla de eventos activos -->
+        </section> <!-- Cierra vista 2 -->
+
+        <!-- =========================================================
+             VISTA 3: HISTORIAL
+             ========================================================= -->
+        <section id="view-history" class="hidden space-y-6"> <!-- Bitácora histórica de eventos concluidos o cancelados -->
+            <h2 class="text-xl font-bold text-white mb-6"><i class="fa-solid fa-clock-rotate-left text-slate-400 mr-2"></i> Historial de Eventos</h2> <!-- Encabezado de sección -->
+            <div class="bg-[#111625] rounded-2xl border border-slate-800 overflow-hidden"> <!-- Contenedor con bordes redondeados para la tabla -->
+                <table class="w-full text-left text-xs font-mono"> <!-- Tabla de consulta histórica -->
+                    <thead class="bg-[#090d16] text-slate-400 border-b border-slate-800"> <!-- Cabecera de columnas -->
+                        <tr> <!-- Fila de encabezados -->
+                            <th class="px-5 py-4">Folio</th> <!-- Columna código de reserva -->
+                            <th class="px-5 py-4">Fecha</th> <!-- Columna fecha de realización -->
+                            <th class="px-5 py-4">Paquete</th> <!-- Columna salón contratado -->
+                            <th class="px-5 py-4">Cliente</th> <!-- Columna responsable -->
+                            <th class="px-5 py-4">Total</th> <!-- Columna monto ingresado -->
+                            <th class="px-5 py-4">Estatus</th> <!-- Columna estado final -->
+                        </tr> <!-- Cierra fila encabezados -->
+                    </thead> <!-- Cierra thead -->
+                    <tbody class="divide-y divide-slate-800"> <!-- Cuerpo de registros históricos -->
+                        <% (history || []).forEach(h => { %> <!-- Itera sobre eventos cerrados protegiendo contra arreglos indefinidos -->
+                            <tr class="hover:bg-slate-800/50"> <!-- Fila con resaltado al pasar cursor -->
+                                <td class="px-5 py-4 text-brand-pink font-bold"><%= h.booking_code || ('EVT-' + (4000 + h.id)) %></td> <!-- Folio del evento -->
+                                <td class="px-5 py-4 text-slate-300"><%= new Date(h.event_date).toLocaleDateString('es-MX', { timeZone: 'UTC' }) %></td> <!-- Fuerza zona horaria UTC para evitar que la fecha retroceda un día por conversión local -->
+                                <td class="px-5 py-4 text-white font-bold"><%= h.room_name %></td> <!-- Nombre del paquete -->
+                                <td class="px-5 py-4 text-slate-300"><%= h.responsible_name %></td> <!-- Nombre del cliente -->
+                                <td class="px-5 py-4 text-emerald-400">$<%= Number(h.total || h.deposit || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 }) %></td> <!-- Usa deposit como respaldo si un registro legado no pobló la columna total -->
+                                <td class="px-5 py-4"><span class="px-3 py-1 bg-slate-800 text-slate-400 rounded"><%= h.status.toUpperCase() %></span></td> <!-- Insignia de estatus final -->
+                            </tr> <!-- Cierra fila histórica -->
+                        <% }) %> <!-- Cierra bucle de historial -->
+                    </tbody> <!-- Cierra tbody -->
+                </table> <!-- Cierra tabla histórica -->
+            </div> <!-- Cierra contenedor tabla -->
+        </section> <!-- Cierra vista 3 -->
+
+        <!-- =========================================================
+             VISTA 4: CATÁLOGOS (Solo Admin)
+             ========================================================= -->
+        <% if (user.role === 'administrador') { %> <!-- Impide renderizar formularios de modificación de tarifas a usuarios sin privilegios -->
+        <section id="view-rooms" class="hidden space-y-6"> <!-- Administración de paquetes y tarifas -->
+            <h2 class="text-xl font-bold text-white mb-6"><i class="fa-solid fa-door-open text-brand-yellow mr-2"></i> Catálogo de Paquetes</h2> <!-- Encabezado -->
+            <div class="w-full space-y-6"> <!-- Contenedor principal -->
+                <div class="bg-[#111625] rounded-2xl border border-slate-800 overflow-hidden shadow-lg"> <!-- Tarjeta de alta y listado -->
+                    <div class="p-6 border-b border-slate-800"> <!-- Sección superior de creación -->
+                        <h3 class="text-base font-bold text-white mb-4">Agregar Paquete</h3> <!-- Subtítulo -->
+                        <form action="/rentas/salones" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end"> <!-- Formulario de alta de paquete -->
+                            <div> <!-- Campo nombre -->
+                                <label class="font-semibold text-slate-300 text-xs">Nombre</label> <!-- Etiqueta -->
+                                <input type="text" name="name" required class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Nombre comercial del paquete -->
+                            </div> <!-- Cierra campo nombre -->
+                            <div> <!-- Campo tamaño -->
+                                <label class="font-semibold text-slate-300 text-xs">Tamaño</label> <!-- Etiqueta -->
+                                <select name="size" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none cursor-pointer"> <!-- Determina automáticamente cuántos brincolines incluye el paquete -->
+                                    <option value="chico">Chico</option> <!-- Incluye 1 brincolín -->
+                                    <option value="mediano">Mediano</option> <!-- Incluye 1 brincolín -->
+                                    <option value="grande">Grande</option> <!-- Incluye hasta 2 brincolines -->
+                                </select> <!-- Cierra selector tamaño -->
+                            </div> <!-- Cierra campo tamaño -->
+                            <div> <!-- Campo capacidad -->
+                                <label class="font-semibold text-slate-300 text-xs">Capacidad</label> <!-- Etiqueta -->
+                                <input type="number" name="capacity" required class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Define el aforo máximo y el cálculo automático de sillas/mesas -->
+                            </div> <!-- Cierra campo capacidad -->
+                            <div> <!-- Campo precio -->
+                                <label class="font-semibold text-slate-300 text-xs">Precio ($)</label> <!-- Etiqueta -->
+                                <input type="number" name="price" required step="0.01" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Permite tarifas con centavos -->
+                            </div> <!-- Cierra campo precio -->
+                            <div class="flex gap-2"> <!-- Agrupa garantía y botón guardar -->
+                                <div class="flex-1"> <!-- Campo garantía base -->
+                                    <label class="font-semibold text-slate-300 text-xs">Garantía ($)</label> <!-- Etiqueta -->
+                                    <input type="number" name="garantia_base" value="1000" min="0" step="0.01" required class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Personaliza el depósito reembolsable según el riesgo o tamaño del salón -->
+                                </div> <!-- Cierra campo garantía -->
+                                <button class="bg-brand-blue px-5 rounded-xl font-bold text-white text-sm hover:bg-blue-600 transition h-[42px] mt-5">Guardar</button> <!-- Envía alta de paquete -->
+                            </div> <!-- Cierra grupo final -->
+                        </form> <!-- Cierra formulario de alta -->
+                    </div> <!-- Cierra sección superior -->
+                    <table class="w-full text-left text-xs font-mono"> <!-- Tabla de paquetes configurados -->
+                        <thead class="bg-[#090d16] text-slate-400 border-b border-slate-800"> <!-- Cabecera de tabla -->
+                            <tr> <!-- Fila encabezados -->
+                                <th class="px-6 py-4">Nombre</th> <!-- Columna nombre -->
+                                <th class="px-6 py-4">Capacidad</th> <!-- Columna aforo -->
+                                <th class="px-6 py-4">Precio</th> <!-- Columna tarifa -->
+                                <th class="px-6 py-4">Garantía Base</th> <!-- Columna depósito -->
+                                <th class="px-6 py-4 text-center">Acciones</th> <!-- Columna edición/baja -->
+                            </tr> <!-- Cierra fila encabezados -->
+                        </thead> <!-- Cierra thead -->
+                        <tbody class="divide-y divide-slate-800"> <!-- Lista de paquetes -->
+                            <% rooms.forEach(r => { %> <!-- Recorre catálogo de salones -->
+                                <tr class="hover:bg-slate-800/50"> <!-- Fila interactiva -->
+                                    <td class="px-6 py-4 text-white font-bold"><%= r.name %></td> <!-- Nombre del paquete -->
+                                    <td class="px-6 py-4 text-slate-300"><%= r.capacity %> pax</td> <!-- Capacidad en personas -->
+                                    <td class="px-6 py-4 text-brand-yellow">$<%= Number(r.price).toLocaleString('es-MX', { minimumFractionDigits: 2 }) %></td> <!-- Precio formateado -->
+                                    <td class="px-6 py-4 text-emerald-400">$<%= Number(r.garantia_base || 1000).toLocaleString('es-MX', { minimumFractionDigits: 2 }) %></td> <!-- Garantía formateada -->
+                                    <td class="px-6 py-4 text-center"> <!-- Botones de mantenimiento -->
+                                        <button onclick="openEditRoomModal(<%= r.id %>, '<%= r.name.replace(/'/g, "\\'") %>', '<%= r.size %>', <%= r.capacity %>, <%= r.price %>, <%= r.garantia_base || 1000 %>)" class="text-blue-400 hover:text-blue-300 mr-4" title="Editar"> <!-- Precarga los valores actuales en el modal sin hacer peticiones adicionales -->
+                                            <i class="fa-solid fa-pen-to-square text-lg"></i> <!-- Icono editar -->
+                                        </button> <!-- Cierra botón editar -->
+                                        <a href="/rentas/salones/<%= r.id %>/delete" onclick="return confirm('¿Desactivar paquete?')" class="text-red-400 hover:text-red-300" title="Eliminar"> <!-- Solicita confirmación explícita para evitar desactivaciones accidentales -->
+                                            <i class="fa-solid fa-trash text-lg"></i> <!-- Icono eliminar -->
+                                        </a> <!-- Cierra enlace eliminar -->
+                                    </td> <!-- Cierra celda acciones -->
+                                </tr> <!-- Cierra fila de paquete -->
+                            <% }) %> <!-- Cierra bucle de paquetes -->
+                        </tbody> <!-- Cierra tbody -->
+                    </table> <!-- Cierra tabla de paquetes -->
+                </div> <!-- Cierra tarjeta catálogo -->
+            </div> <!-- Cierra contenedor -->
+        </section> <!-- Cierra vista 4 -->
+        <% } %> <!-- Cierra protección de rol administrador -->
+    </main> <!-- Cierra contenido principal -->
+
+    <!-- =========================================================
+         MODAL 1: VISTA PREVIA DEL CONTRATO
+         ========================================================= -->
+    <div id="modal-contract" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4"> <!-- Superpone el contrato con desenfoque de fondo para centrar la atención del cliente -->
+        <div class="bg-[#111625] border border-slate-800 w-full max-w-2xl rounded-2xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"> <!-- Evita que contratos largos desborden la pantalla en dispositivos móviles -->
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3"> <!-- Cabecera del modal -->
+                <h3 class="font-bold text-white text-base flex items-center"> <!-- Título -->
+                    <i class="fa-solid fa-file-contract text-brand-purple mr-2"></i> Vista Previa del Contrato de Responsabilidad <!-- Icono y texto -->
+                </h3> <!-- Cierra título -->
+                <button type="button" onclick="closeModal('modal-contract')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button> <!-- Botón cerrar modal -->
+            </div> <!-- Cierra cabecera -->
+            <div id="contract-text-body" class="bg-[#090d16] p-6 rounded-xl border border-slate-800 text-xs font-mono text-slate-300 space-y-3.5 leading-relaxed"></div> <!-- Inyecta dinámicamente las cláusulas personalizadas con los datos capturados -->
+            <div class="pt-2 flex justify-end gap-3"> <!-- Pie del modal -->
+                <button type="button" onclick="closeModal('modal-contract')" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs transition">Cerrar Vista Previa</button> <!-- Botón de cierre inferior -->
+            </div> <!-- Cierra pie -->
+        </div> <!-- Cierra diálogo contrato -->
+    </div> <!-- Cierra overlay contrato -->
+
+    <!-- =========================================================
+         MODAL 2: INSPECCIÓN DE SALIDA / DEVOLUCIÓN DE GARANTÍA
+         ========================================================= -->
+    <div id="modal-checkout" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4"> <!-- Overlay del checklist de entrega -->
+        <div class="bg-[#111625] border border-slate-800 w-full max-w-xl rounded-2xl p-6 shadow-2xl space-y-5"> <!-- Contenedor del diálogo -->
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3"> <!-- Cabecera -->
+                <h3 class="font-bold text-white text-base flex items-center"> <!-- Título -->
+                    <i class="fa-solid fa-clipboard-check text-brand-pink mr-2"></i> Inspección de Salida / Devolución de Garantía <!-- Icono y texto -->
+                </h3> <!-- Cierra título -->
+                <button type="button" onclick="closeModal('modal-checkout')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button> <!-- Botón cerrar -->
+            </div> <!-- Cierra cabecera -->
+            <form id="checkoutForm" method="POST" class="space-y-4 text-xs"> <!-- Formulario de liquidación de garantía -->
+                <input type="hidden" name="porcentaje_retenido" id="evt_pct_retenido" value="0"> <!-- Envía al servidor el porcentaje acumulado de penalización calculado en el checklist -->
+                <div class="bg-[#090d16] p-4 rounded-xl border border-slate-800 flex justify-between items-center font-mono"> <!-- Resumen del titular y depósito -->
+                    <div> <!-- Columna titular -->
+                        <span class="text-slate-400 block">Responsable Presente:</span> <!-- Etiqueta -->
+                        <div id="chk_name" class="font-bold text-white text-sm mt-0.5"></div> <!-- Nombre inyectado por JS -->
+                    </div> <!-- Cierra titular -->
+                    <div class="text-right"> <!-- Columna depósito -->
+                        <span class="text-slate-400 block">Garantía en Custodia:</span> <!-- Etiqueta -->
+                        <div id="chk_deposit" class="font-bold text-brand-yellow text-sm mt-0.5"></div> <!-- Monto inyectado por JS -->
+                    </div> <!-- Cierra depósito -->
+                </div> <!-- Cierra resumen -->
+
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Incidencias detectadas en la entrega (Marcar solo si aplica retención):</p> <!-- Instrucción del checklist -->
+                <div class="space-y-2.5 font-mono"> <!-- Lista de causales de retención -->
+                    <label class="flex items-center justify-between p-3 bg-[#090d16] rounded-xl border border-slate-800 cursor-pointer hover:bg-slate-900"> <!-- Causal 1: limpieza -->
+                        <span class="text-slate-200 flex items-center"><i class="fa-solid fa-broom text-slate-400 w-5 mr-2"></i> Salón entregado sucio o con exceso de basura</span> <!-- Descripción -->
+                        <span class="flex items-center gap-2"> <!-- Porcentaje y casilla -->
+                            <span class="text-[11px] font-bold text-amber-400">20%</span> <!-- Penalización 20% -->
+                            <input type="checkbox" data-pct="20" class="evt-incidencia-check w-4 h-4 accent-amber-500" onchange="recalcEventCheckout()"> <!-- Penaliza con 20% para cubrir gastos extraordinarios de limpieza -->
+                        </span> <!-- Cierra control -->
+                    </label> <!-- Cierra causal 1 -->
+                    <label class="flex items-center justify-between p-3 bg-[#090d16] rounded-xl border border-slate-800 cursor-pointer hover:bg-slate-900"> <!-- Causal 2: mobiliario -->
+                        <span class="text-slate-200 flex items-center"><i class="fa-solid fa-chair text-slate-400 w-5 mr-2"></i> Mobiliario (sillas/mesas) incompleto o dañado</span> <!-- Descripción -->
+                        <span class="flex items-center gap-2"> <!-- Porcentaje y casilla -->
+                            <span class="text-[11px] font-bold text-amber-400">30%</span> <!-- Penalización 30% -->
+                            <input type="checkbox" data-pct="30" class="evt-incidencia-check w-4 h-4 accent-amber-500" onchange="recalcEventCheckout()"> <!-- Retiene 30% ante faltantes o daños en sillas y mesas -->
+                        </span> <!-- Cierra control -->
+                    </label> <!-- Cierra causal 2 -->
+                    <label class="flex items-center justify-between p-3 bg-[#090d16] rounded-xl border border-slate-800 cursor-pointer hover:bg-slate-900"> <!-- Causal 3: equipo mayor -->
+                        <span class="text-slate-200 flex items-center"><i class="fa-solid fa-volume-high text-slate-400 w-5 mr-2"></i> Daños en equipo de sonido, brincolín o instalaciones</span> <!-- Descripción -->
+                        <span class="flex items-center gap-2"> <!-- Porcentaje y casilla -->
+                            <span class="text-[11px] font-bold text-red-400">50%</span> <!-- Penalización 50% -->
+                            <input type="checkbox" data-pct="50" class="evt-incidencia-check w-4 h-4 accent-red-500" onchange="recalcEventCheckout()"> <!-- Aplica la mayor retención (50%) por alto costo de reparación de equipos -->
+                        </span> <!-- Cierra control -->
+                    </label> <!-- Cierra causal 3 -->
+                </div> <!-- Cierra lista de incidencias -->
+
+                <div id="damage_description_container" class="hidden"> <!-- Se muestra solo cuando hay retención para exigir evidencia escrita de la incidencia -->
+                    <label class="font-semibold text-slate-300 block mb-1.5">Descripción del daño / Observaciones *</label> <!-- Etiqueta obligatoria -->
+                    <textarea name="damage_description" id="damage_description" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white font-mono text-sm p-3 focus:outline-none focus:border-brand-pink" rows="2" placeholder="Describe el daño o desorden encontrado..."></textarea> <!-- Campo de detalle de daños -->
+                </div> <!-- Cierra contenedor observaciones -->
+
+                <div class="pt-2 flex gap-3"> <!-- Botones de acción del check-out -->
+                    <button type="button" onclick="closeModal('modal-checkout')" class="w-1/3 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition">Cancelar</button> <!-- Cierra modal sin cambios -->
+                    <button type="submit" id="btn_evt_checkout" class="w-2/3 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl transition uppercase">Aprobar & Reembolsar $1,000.00</button> <!-- Muestra dinámicamente el monto exacto a devolver o retener antes de confirmar -->
+                </div> <!-- Cierra botones -->
+            </form> <!-- Cierra formulario check-out -->
+        </div> <!-- Cierra diálogo check-out -->
+    </div> <!-- Cierra overlay check-out -->
+
+    <!-- =========================================================
+         MODAL 3: EDITAR PAQUETE
+         ========================================================= -->
+    <div id="modal-edit-room" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4"> <!-- Overlay para edición de paquetes -->
+        <div class="bg-[#111625] border border-slate-800 w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4"> <!-- Diálogo de edición -->
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3"> <!-- Cabecera -->
+                <h3 class="font-bold text-white text-base flex items-center"> <!-- Título -->
+                    <i class="fa-solid fa-pen-to-square text-brand-blue mr-2"></i> Editar Paquete <!-- Icono y texto -->
+                </h3> <!-- Cierra título -->
+                <button type="button" onclick="closeModal('modal-edit-room')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button> <!-- Botón cerrar -->
+            </div> <!-- Cierra cabecera -->
+            <form id="editRoomForm" method="POST" class="space-y-4"> <!-- Formulario de actualización de paquete -->
+                <div> <!-- Campo nombre -->
+                    <label class="font-semibold text-slate-300 text-xs">Nombre del Paquete</label> <!-- Etiqueta -->
+                    <input type="text" name="name" id="edit_room_name" required class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Input nombre -->
+                </div> <!-- Cierra campo nombre -->
+                <div> <!-- Campo tamaño -->
+                    <label class="font-semibold text-slate-300 text-xs">Tamaño</label> <!-- Etiqueta -->
+                    <select name="size" id="edit_room_size" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none cursor-pointer"> <!-- Selector tamaño -->
+                        <option value="chico">Chico</option> <!-- Opción chico -->
+                        <option value="mediano">Mediano</option> <!-- Opción mediano -->
+                        <option value="grande">Grande</option> <!-- Opción grande -->
+                    </select> <!-- Cierra selector -->
+                </div> <!-- Cierra campo tamaño -->
+                <div> <!-- Campo capacidad -->
+                    <label class="font-semibold text-slate-300 text-xs">Capacidad (Personas)</label> <!-- Etiqueta -->
+                    <input type="number" name="capacity" id="edit_room_capacity" required class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Input capacidad -->
+                </div> <!-- Cierra campo capacidad -->
+                <div> <!-- Campo precio -->
+                    <label class="font-semibold text-slate-300 text-xs">Precio ($)</label> <!-- Etiqueta -->
+                    <input type="number" name="price" id="edit_room_price" required step="0.01" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Input precio -->
+                </div> <!-- Cierra campo precio -->
+                <div> <!-- Campo garantía -->
+                    <label class="font-semibold text-slate-300 text-xs">Garantía Base ($)</label> <!-- Etiqueta -->
+                    <input type="number" name="garantia_base" id="edit_room_garantia" required step="0.01" class="w-full bg-[#090d16] border border-slate-700 rounded-xl text-white px-4 py-2 text-sm focus:border-brand-blue focus:outline-none"> <!-- Input garantía -->
+                </div> <!-- Cierra campo garantía -->
+                <div class="pt-2 flex gap-3"> <!-- Botones de formulario -->
+                    <button type="button" onclick="closeModal('modal-edit-room')" class="w-1/2 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-sm transition">Cancelar</button> <!-- Cancela edición -->
+                    <button type="submit" class="w-1/2 py-2.5 bg-brand-blue hover:bg-blue-600 text-white font-black rounded-xl text-sm transition uppercase">Guardar Cambios</button> <!-- Guarda cambios -->
+                </div> <!-- Cierra botones -->
+            </form> <!-- Cierra formulario edición -->
+        </div> <!-- Cierra diálogo edición -->
+    </div> <!-- Cierra overlay edición -->
+
+    <script> // Inicia lógica interactiva del módulo de eventos
+        const formatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }); // Estandariza separadores de miles y moneda local MXN en toda la vista
+        function formatMoney(val) { return formatter.format(val || 0); } // Evita errores NaN si algún cálculo intermedio llega indefinido
+
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Referencia al botón de cambio de tema
+        const themeIcon = document.getElementById('theme-icon'); // Referencia al icono interno del botón
+
+        if (document.documentElement.classList.contains('light')) { // Sincroniza el icono del botón con el tema restaurado desde localStorage
+            themeIcon.classList.replace('fa-sun', 'fa-moon'); // Cambia icono a luna en modo claro
+            themeIcon.classList.remove('text-yellow-400'); // Retira color amarillo del sol
+            themeIcon.classList.add('text-slate-600'); // Aplica tono oscuro acorde al fondo claro
+        } // Cierra sincronización inicial de icono
+
+        themeToggleBtn.addEventListener('click', () => { // Persiste la elección visual entre sesiones del navegador
+            if (document.documentElement.classList.contains('dark')) { // Detecta si actualmente está activo el modo oscuro
+                document.documentElement.classList.remove('dark'); // Desactiva modo oscuro
+                document.documentElement.classList.add('light'); // Activa modo claro
+                localStorage.setItem('theme', 'light'); // Guarda preferencia clara
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Actualiza icono a luna
+                themeIcon.classList.remove('text-yellow-400'); // Quita color amarillo
+                themeIcon.classList.add('text-slate-600'); // Aplica gris pizarra
+            } else { // Cambia de modo claro a oscuro
+                document.documentElement.classList.remove('light'); // Desactiva modo claro
+                document.documentElement.classList.add('dark'); // Activa modo oscuro
+                localStorage.setItem('theme', 'dark'); // Guarda preferencia oscura
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Actualiza icono a sol
+                themeIcon.classList.remove('text-slate-600'); // Quita gris pizarra
+                themeIcon.classList.add('text-yellow-400'); // Aplica amarillo brillante
+            } // Cierra alternancia de clases
+        }); // Cierra listener de tema
+
+        const rooms = <%- JSON.stringify(rooms || []) %>; // Serializa catálogos del servidor hacia JS cliente para cálculos instantáneos sin latencia
+        const bouncerCatalog = <%- JSON.stringify(bouncers || []) %>; // Disponible localmente para filtrar brincolines aptos para salón
+        const recipesCatalog = <%- JSON.stringify(recipes || []) %>; // Permite buscar y agregar platillos al carrito sin peticiones AJAX adicionales
+
+        let hasFoodOption = true; // Estado global de modalidad de alimentos (activa por defecto)
+        let selectedRoomId = null; // Identificador del paquete seleccionado actualmente
+        let selectedRoomSize = 'chico'; // Controla el límite de brincolines permitidos (1 vs 2)
+        let selectedBouncers = []; // Almacena IDs de inflables seleccionados para el evento
+        let selectedFoodCart = []; // Mantiene el carrito temporal de platillos y notas de cocina
+        let activeFoodCategory = 'Todos'; // Controla el filtro de pestaña activo en el menú de comida
+        let currentMinDeposit = 0; // Guarda el abono mínimo exigido según la regla de anticipación
+        let occupiedBouncers = []; // Lista de nombres de brincolines reservados en la fecha elegida
+        let occupiedDetailsMap = new Map(); // Asocia cada brincolín ocupado con su fecha formateada para retroalimentación visual
+        let currentDepositAmount = 1000; // Retiene el monto de garantía del evento abierto en el modal de check-out
+        let clientAlertTimer = null; // Controla el temporizador de 4 segundos para ocultar alertas dinámicas
+        let clientAlertFadeTimer = null; // Controla la transición de desvanecimiento tras cumplirse los 4 segundos
+
+        if (window.history.replaceState) { // Limpia parámetros GET como ?estado=creado para evitar re-disparar alertas al refrescar
+            window.history.replaceState(null, null, window.location.pathname); // Reescribe la URL actual conservando solo la ruta base
+        } // Cierra limpieza de historial
+
+        setTimeout(() => { // Desvanece automáticamente la notificación del servidor después de 4 segundos para despejar el área de trabajo
+            const serverAlert = document.getElementById('server-alert'); // Busca alerta proveniente del servidor
+            if (serverAlert && !serverAlert.classList.contains('hidden')) { // Verifica si existe alerta de servidor visible
+                serverAlert.style.opacity = '0'; // Inicia transición de desvanecimiento
+                setTimeout(() => serverAlert.remove(), 500); // Elimina nodo tras completar transición
+            } // Cierra ocultamiento de alerta de servidor
+        }, 4000); // Define espera exacta de 4000 milisegundos (4 segundos)
+
+        function showClientAlert(msg) { // Muestra errores de validación durante 4 segundos y desplaza la vista al banner
+            clearTimeout(clientAlertTimer); // Reinicia el conteo si ya había una alerta visible
+            clearTimeout(clientAlertFadeTimer); // Cancela cualquier ocultamiento en curso para evitar cierres prematuros
+            const box = document.getElementById('client-alert'); // Obtiene contenedor del banner
+            document.getElementById('client-alert-text').innerText = msg; // Inyecta mensaje específico
+            box.classList.remove('hidden'); // Hace visible el banner
+            box.style.opacity = '1'; // Restaura opacidad completa
+            box.scrollIntoView({ behavior: 'smooth', block: 'center' }); // Desplaza suavemente hacia la alerta
+
+            clientAlertTimer = setTimeout(() => { // Programa el ocultamiento automático a los 4 segundos
+                hideClientAlert(); // Inicia desvanecimiento del banner
+            }, 4000); // Define duración exacta de 4000 milisegundos (4 segundos)
+        } // Cierra showClientAlert
+
+        function hideClientAlert() { // Oculta suavemente el banner antes de revalidar un nuevo intento de envío
+            clearTimeout(clientAlertTimer); // Detiene temporizador activo si se oculta manualmente antes de tiempo
+            clearTimeout(clientAlertFadeTimer); // Evita superposición de transiciones
+            const box = document.getElementById('client-alert'); // Obtiene contenedor del banner
+            box.style.opacity = '0'; // Desvanece visualmente
+            clientAlertFadeTimer = setTimeout(() => box.classList.add('hidden'), 500); // Oculta tras la transición
+        } // Cierra hideClientAlert
+
+        function switchModuleView(view) { // Alterna secciones y estilos activos de pestaña manteniendo intacto el estado de las demás vistas
+            ['booking', 'events', 'history', 'rooms'].forEach(v => { // Recorre todas las vistas posibles
+                const el = document.getElementById('view-' + v); // Localiza sección DOM
+                const nav = document.getElementById('nav-' + v); // Localiza botón de navegación
+                if (el) el.classList.add('hidden'); // Oculta sección
+                if (nav) nav.className = "px-4 py-2 rounded-lg transition-all flex items-center space-x-2 text-slate-400 hover:text-white whitespace-nowrap"; // Restaura estilo inactivo
+            }); // Cierra reinicio de pestañas
+            document.getElementById('view-' + view).classList.remove('hidden'); // Muestra la vista solicitada
+            document.getElementById('nav-' + view).className = "px-4 py-2 rounded-lg transition-all flex items-center space-x-2 bg-brand-blue text-white font-bold shadow whitespace-nowrap"; // Resalta botón activo
+        } // Cierra switchModuleView
+
+        function selectFoodOption(hasFood) { // Alterna el estilo de selección exclusiva y muestra/oculta el constructor de comanda
+            hasFoodOption = hasFood; // Actualiza bandera global
+            document.getElementById('includes_food').checked = hasFood; // Sincroniza checkbox oculto
+            const yes = document.getElementById('opt-food-yes'); // Tarjeta Con Alimentos
+            const no = document.getElementById('opt-food-no'); // Tarjeta Sin Alimentos
+            const foodSection = document.getElementById('food-selection-section'); // Contenedor del catálogo de comida
+
+            if (hasFood) { // Rama modalidad con alimentos
+                yes.className = "cursor-pointer p-5 rounded-xl border-2 border-brand-purple bg-brand-purple/10 space-y-3 transition-all"; // Resalta tarjeta activa
+                no.className = "cursor-pointer p-5 rounded-xl border border-slate-800 bg-[#090d16] hover:border-slate-600 space-y-3 transition-all"; // Atenúa tarjeta inactiva
+                foodSection.classList.remove('hidden'); // Muestra selector de platillos
+            } else { // Rama modalidad sin alimentos
+                no.className = "cursor-pointer p-5 rounded-xl border-2 border-brand-purple bg-brand-purple/10 space-y-3 transition-all"; // Resalta tarjeta activa
+                yes.className = "cursor-pointer p-5 rounded-xl border border-slate-800 bg-[#090d16] hover:border-slate-600 space-y-3 transition-all"; // Atenúa tarjeta inactiva
+                foodSection.classList.add('hidden'); // Oculta selector de platillos
+            } // Cierra bifurcación visual
+            calculateTotal(); // Recalcula el total inmediatamente al incluir o excluir alimentos
+        } // Cierra selectFoodOption
+
+        function initFoodCategories() { // Extrae dinámicamente categorías únicas del catálogo para no mantener botones fijos desactualizados
+            const tabsContainer = document.getElementById('food-category-tabs'); // Contenedor de pestañas
+            const categories = ['Todos', ...new Set(recipesCatalog.map(r => r.category).filter(Boolean))]; // Obtiene lista deduplicada de categorías
+            tabsContainer.innerHTML = categories.map(cat => `
+                <button type="button" onclick="setFoodCategory('${cat}')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition ${activeFoodCategory === cat ? 'bg-brand-purple text-white' : 'bg-[#111625] text-slate-400 border border-slate-800 hover:text-white'}">
+                    ${cat}
+                </button>
+            `).join(''); // Renderiza botones de filtro por categoría
+        } // Cierra initFoodCategories
+
+        function setFoodCategory(cat) { // Actualiza el filtro activo y sincroniza tanto pestañas como resultados
+            activeFoodCategory = cat; // Guarda categoría elegida
+            initFoodCategories(); // Redibuja pestañas resaltando la activa
+            renderFoodMenu(); // Filtra tarjetas del catálogo
+        } // Cierra setFoodCategory
+
+        function renderFoodMenu() { // Renderiza tarjetas de platillos diferenciando productos con múltiples tamaños (pizzas) de precio único
+            const grid = document.getElementById('food-menu-grid'); // Contenedor de recetas
+            const search = (document.getElementById('food-search').value || '').toLowerCase().trim(); // Texto de búsqueda normalizado
+
+            const filtered = recipesCatalog.filter(r => { // Filtra por categoría y texto
+                const matchCat = activeFoodCategory === 'Todos' || r.category === activeFoodCategory; // Coincidencia de pestaña
+                const matchText = r.name.toLowerCase().includes(search); // Coincidencia parcial en nombre
+                return matchCat && matchText; // Conserva recetas que cumplen ambas condiciones
+            }); // Cierra filtrado
+
+            if (filtered.length === 0) { // Muestra estado vacío si no hay resultados
+                grid.innerHTML = `<p class="text-xs text-slate-500 font-mono col-span-2 text-center py-4">No se encontraron platillos.</p>`; // Mensaje informativo
+                return; // Detiene renderizado
+            } // Cierra estado vacío
+
+            grid.innerHTML = filtered.map(r => { // Construye tarjeta por cada platillo filtrado
+                const hasSizes = r.price_chica || r.price_mediana || r.price_familiar; // Detecta recetas multi-tamaño para desplegar selector rápido por porción
+                let actionArea = ''; // Botones de agregado
+
+                if (hasSizes) { // Genera botones separados por tamaño
+                    actionArea = `
+                        <div class="flex flex-wrap gap-1 mt-2">
+                            ${r.price_chica ? `<button type="button" onclick="addFoodItem(${r.id}, 'Chica', ${parseFloat(r.price_chica)})" class="px-2 py-1 rounded bg-slate-800 hover:bg-brand-purple text-[10px] font-mono font-bold text-white transition">Ch ${formatMoney(r.price_chica)}</button>` : ''}
+                            ${r.price_mediana ? `<button type="button" onclick="addFoodItem(${r.id}, 'Mediana', ${parseFloat(r.price_mediana)})" class="px-2 py-1 rounded bg-slate-800 hover:bg-brand-purple text-[10px] font-mono font-bold text-white transition">Med ${formatMoney(r.price_mediana)}</button>` : ''}
+                            ${r.price_familiar ? `<button type="button" onclick="addFoodItem(${r.id}, 'Familiar', ${parseFloat(r.price_familiar)})" class="px-2 py-1 rounded bg-slate-800 hover:bg-brand-purple text-[10px] font-mono font-bold text-white transition">Fam ${formatMoney(r.price_familiar)}</button>` : ''}
+                        </div>
+                    `; // Botones por tamaño disponible
+                } else { // Genera botón único de agregado con precio base
+                    const price = parseFloat(r.base_price) || 0; // Convierte precio a flotante seguro
+                    actionArea = `
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-xs font-mono font-bold text-brand-yellow">${formatMoney(price)}</span>
+                            <button type="button" onclick="addFoodItem(${r.id}, '', ${price})" class="px-2.5 py-1 rounded-lg bg-brand-purple hover:bg-purple-500 text-white text-[11px] font-bold transition">
+                                <i class="fa-solid fa-plus mr-1"></i> Agregar
+                            </button>
+                        </div>
+                    `; // Botón de precio estándar
+                } // Cierra selección de controles
+
+                return `
+                    <div class="bg-[#111625] border border-slate-800 rounded-xl p-3 flex items-center gap-3 hover:border-slate-700 transition">
+                        <img src="${r.image || '/img/menu/default.png'}" onerror="this.src='/img/menu/default.png'" class="w-12 h-12 rounded-lg object-cover flex-none bg-slate-900">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${r.name}</p>
+                            <span class="text-[10px] font-mono text-slate-400 uppercase">${r.category}</span>
+                            ${actionArea}
+                        </div>
+                    </div>
+                `; // Retorna HTML de tarjeta de receta
+            }).join(''); // Une todas las tarjetas
+        } // Cierra renderFoodMenu
+
+        function addFoodItem(recipeId, size, unitPrice) { // Agrupa ítems idénticos por clave compuesta (ID + tamaño) para incrementar cantidad en vez de duplicar filas
+            const recipe = recipesCatalog.find(r => r.id === recipeId); // Busca metadatos de la receta
+            if (!recipe) return; // Aborta si no existe
+
+            const key = `${recipeId}_${size || 'base'}`; // Construye identificador único por presentación
+            const existing = selectedFoodCart.find(item => item.key === key); // Verifica si ya está en el carrito
+
+            if (existing) { // Incrementa cantidad si ya existe
+                existing.quantity += 1; // Suma unidad
+            } else { // Inserta nuevo renglón al carrito
+                selectedFoodCart.push({ // Agrega objeto estructurado
+                    key, // Clave única
+                    recipe_id: recipe.id, // ID en base de datos
+                    name: recipe.name, // Nombre del platillo
+                    category: recipe.category, // Categoría
+                    size: size || '', // Tamaño seleccionado
+                    unit_price: parseFloat(unitPrice) || 0, // Precio unitario
+                    quantity: 1, // Cantidad inicial
+                    notes: '' // Instrucciones personalizadas vacías
+                }); // Cierra push
+            } // Cierra actualización de carrito
+            renderSelectedFoodCart(); // Refresca lista visual
+            calculateTotal(); // Actualiza totales financieros
+        } // Cierra addFoodItem
+
+        function updateFoodQtyDirect(key, newQty) { // Elimina automáticamente el platillo si el usuario captura cero o un valor inválido
+            const qty = parseInt(newQty); // Convierte entrada a entero
+            const idx = selectedFoodCart.findIndex(i => i.key === key); // Localiza índice en carrito
+            if (idx === -1) return; // Protege si no se encuentra
+
+            if (isNaN(qty) || qty <= 0) { // Elimina ítem cuando la cantidad deja de ser positiva
+                selectedFoodCart.splice(idx, 1); // Remueve elemento del arreglo
+            } else { // Actualiza cantidad válida
+                selectedFoodCart[idx].quantity = qty; // Asigna nuevo valor
+            } // Cierra validación de cantidad
+            renderSelectedFoodCart(); // Redibuja carrito
+            calculateTotal(); // Recalcula importes
+        } // Cierra updateFoodQtyDirect
+
+        function updateFoodNote(key, text) { // Persiste instrucciones especiales de preparación en el objeto del carrito antes de re-renderizar
+            const item = selectedFoodCart.find(i => i.key === key); // Busca ítem correspondiente
+            if (item) item.notes = text; // Almacena nota de cocina
+        } // Cierra updateFoodNote
+
+        function renderSelectedFoodCart() { // Actualiza el listado de comanda y el contador total de platillos seleccionados
+            const list = document.getElementById('selected-food-list'); // Contenedor de ítems seleccionados
+            const countBadge = document.getElementById('food-items-count'); // Insignia contadora
+
+            const totalQty = selectedFoodCart.reduce((acc, i) => acc + i.quantity, 0); // Suma porciones totales
+            countBadge.innerText = `${totalQty} platillo${totalQty === 1 ? '' : 's'}`; // Pluraliza dinámicamente
+
+            if (selectedFoodCart.length === 0) { // Muestra estado vacío si el carrito no tiene elementos
+                list.innerHTML = `
+                    <p class="text-xs text-slate-500 font-mono text-center py-4 bg-[#111625] rounded-xl border border-dashed border-slate-800">
+                        Aún no has agregado alimentos del menú.
+                    </p>
+                `; // Restaura mensaje inicial
+                return; // Finaliza renderizado
+            } // Cierra estado vacío
+
+            list.innerHTML = selectedFoodCart.map(item => `
+                <div class="bg-[#111625] border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-white">${item.name}</span>
+                            ${item.size ? `<span class="text-[10px] font-mono bg-slate-800 text-brand-yellow px-2 py-0.5 rounded">${item.size}</span>` : ''}
+                        </div>
+                        <input type="text" value="${item.notes}" oninput="updateFoodNote('${item.key}', this.value)"
+                            placeholder="Nota para cocina (ej. sin cebolla, salsa aparte)..."
+                            class="mt-1.5 w-full bg-[#090d16] border border-slate-800 rounded-lg text-[11px] text-slate-300 px-2.5 py-1 !p-1.5">
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-3">
+                        <div class="flex items-center bg-[#090d16] border border-slate-700 rounded-lg overflow-hidden">
+                            <input type="number" min="1" value="${item.quantity}" 
+                                onchange="updateFoodQtyDirect('${item.key}', this.value)"
+                                class="w-14 bg-transparent text-center text-xs font-mono font-bold text-white focus:outline-none py-1.5">
+                        </div>
+                        <span class="text-xs font-mono font-bold text-brand-yellow w-20 text-right">
+                            ${formatMoney(item.unit_price * item.quantity)}
+                        </span>
+                    </div>
+                </div>
+            `).join(''); // Renderiza cada renglón con campo de nota y subtotal por línea
+        } // Cierra renderSelectedFoodCart
+
+        function onDateOrGuestsChange() { // Orquesta recálculo de aforo, disponibilidad en API y cotización al cambiar parámetros base
+            renderRooms(); // Filtra salones aptos para el número de invitados
+            checkDate(); // Consulta ocupación en fecha seleccionada
+            calculateTotal(); // Actualiza resumen económico y política de anticipo
+        } // Cierra onDateOrGuestsChange
+
+        function renderRooms() { // Filtra salones viables según aforo y autoselecciona el primero válido si el actual quedó insuficiente
+            const container = document.getElementById('rooms-container'); // Contenedor de tarjetas de paquetes
+            const guests = parseInt(document.getElementById('guest_count').value) || 1; // Aforo ingresado
+            container.innerHTML = ''; // Limpia tarjetas anteriores
+
+            let validRooms = rooms.filter(r => r.capacity >= guests); // Obtiene salones con capacidad suficiente
+            if (!validRooms.find(r => r.id === selectedRoomId)) { // Si el salón previo ya no soporta el aforo
+                selectedRoomId = validRooms.length > 0 ? validRooms[0].id : null; // Selecciona automáticamente el primer paquete válido
+            } // Cierra reasignación automática
+
+            rooms.forEach(r => { // Renderiza todos los paquetes mostrando deshabilitados los de menor capacidad
+                const isDisabled = r.capacity < guests; // Bloquea paquetes que excederían el aforo seguro del espacio
+                const isSelected = r.id === selectedRoomId; // Verifica selección activa
+                if (isSelected) selectedRoomSize = r.size; // Actualiza tamaño activo para límite de brincolines
+
+                const sillas = r.capacity; // Asigna 1 silla por persona según capacidad máxima del paquete
+                const mesas = Math.ceil(r.capacity / 10); // Calcula 1 mesa tablón/redonda por cada 10 invitados redondeando hacia arriba
+                const brincolinText = r.size === 'grande' ? 'Hasta 2 Brincolines' : '1 Brincolín Max'; // Texto informativo de inflables
+
+                const div = document.createElement('div'); // Crea tarjeta de paquete
+                div.className = isDisabled
+                    ? "p-4 rounded-xl border border-slate-800 bg-[#090d16] opacity-45 cursor-not-allowed space-y-2.5 relative"
+                    : (isSelected
+                        ? "cursor-pointer p-4 rounded-xl border-2 border-brand-pink bg-brand-pink/5 space-y-2.5 relative transition shadow-[0_0_15px_rgba(236,72,153,0.12)]"
+                        : "cursor-pointer p-4 rounded-xl border border-slate-800 bg-[#090d16] hover:border-slate-600 space-y-2.5 relative transition"); // Aplica estilo según estado
+
+                div.onclick = () => { // Reinicia brincolines al cambiar de paquete para respetar el nuevo cupo permitido
+                    if (isDisabled) return; // Ignora clics en paquetes insuficientes
+                    selectedRoomId = r.id; // Actualiza paquete seleccionado
+                    selectedRoomSize = r.size; // Actualiza tamaño
+                    selectedBouncers = []; // Limpia brincolines seleccionados
+                    updateSelectedBouncersInput(); // Sincroniza input oculto
+                    document.getElementById('room_id').value = r.id; // Asigna ID al campo oculto
+                    renderRooms(); // Redibuja selección
+                    checkDate(); // Verifica disponibilidad del nuevo salón
+                    calculateTotal(); // Recalcula cotización
+                }; // Cierra evento click
+
+                div.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-bold text-white">${r.name}</span>
+                        <div class="flex gap-1">
+                            <span class="text-[10px] font-mono bg-brand-purple/20 text-purple-300 px-2 py-0.5 rounded uppercase border border-brand-purple/30">${r.size}</span>
+                            <span class="text-[10px] font-mono bg-slate-800 text-slate-300 px-2 py-0.5 rounded">Hasta ${r.capacity} p.</span>
+                        </div>
+                    </div>
+                    <div class="space-y-1 text-xs font-mono text-slate-400">
+                        <div><i class="fa-solid fa-chair text-brand-pink w-4 mr-1"></i> ${sillas} Sillas</div>
+                        <div><i class="fa-solid fa-table-cells text-brand-purple w-4 mr-1"></i> ${mesas} Mesas</div>
+                        <div><i class="fa-solid fa-child-reaching text-brand-yellow w-4 mr-1"></i> ${brincolinText}</div>
+                    </div>
+                    <div class="text-sm font-black text-brand-pink pt-1 font-mono">${formatMoney(r.price)} MXN</div>
+                `; // Ensambla contenido de tarjeta de paquete
+                container.appendChild(div); // Agrega al contenedor
+            }); // Cierra bucle de paquetes
+
+            document.getElementById('room_id').value = selectedRoomId || ''; // Mantiene sincronizado el campo oculto
+            renderBouncers(); // Actualiza cuadrícula de brincolines según el límite del paquete
+        } // Cierra renderRooms
+
+        function renderBouncers() { // Filtra inflables de salón, depura selecciones que hayan quedado ocupadas y bloquea mantenimiento
+            const grid = document.getElementById('bouncy-container'); // Cuadrícula de inflables
+            const limitText = document.getElementById('bouncy-limit-text'); // Píldora de límite máximo
+            grid.innerHTML = ''; // Limpia catálogo anterior
+
+            const maxAllowed = (selectedRoomSize === 'grande') ? 2 : 1; // Regla de negocio: solo paquete grande incluye doble inflable
+            limitText.innerText = `Máx ${maxAllowed}`; // Actualiza indicador visual
+
+            const salonBouncers = bouncerCatalog.filter(b => Number(b.uso_salon ?? 1) === 1); // Excluye inflables diseñados exclusivamente para exterior/jardín
+
+            selectedBouncers = selectedBouncers.filter(id => { // Purga selecciones previas si la nueva fecha tiene ese brincolín ocupado o dado de baja
+                const bouncer = salonBouncers.find(c => c.id === id); // Busca objeto brincolín
+                return bouncer && !occupiedBouncers.includes(bouncer.name) && bouncer.status !== 'baja'; // Conserva solo disponibles
+            }); // Cierra depuración
+            if (selectedBouncers.length > maxAllowed) selectedBouncers = selectedBouncers.slice(0, maxAllowed); // Recorta exceso si se bajó de paquete grande a mediano/chico
+            updateSelectedBouncersInput(); // Actualiza campo oculto
+
+            if (salonBouncers.length === 0) { // Mensaje si no hay brincolines de interior registrados
+                grid.innerHTML = '<p class="text-slate-500 text-xs font-mono col-span-3">No hay brincolines disponibles para salón.</p>'; // Aviso
+                return; // Detiene ejecución
+            } // Cierra validación de catálogo vacío
+
+            salonBouncers.forEach(b => { // Construye tarjeta visual por cada brincolín apto para salón
+                const isOccupiedByDate = occupiedBouncers.includes(b.name); // Verifica si tiene reserva en esa fecha
+                const isInMaintenance = b.status === 'mantenimiento'; // Verifica si está en taller o limpieza
+                const isAvailable = !isOccupiedByDate && !isInMaintenance; // Solo permite seleccionar unidades libres y operativas
+                const isSelected = selectedBouncers.includes(b.id); // Verifica si está marcado por el usuario
+                const fechaOcupado = occupiedDetailsMap.get(b.name) || document.getElementById('event_date').value; // Obtiene fecha formateada de ocupación
+
+                const div = document.createElement('div'); // Crea tarjeta de brincolín
+                div.className = `rounded-xl overflow-hidden bg-[#090d16] transition relative shadow-sm border-2 ${isSelected ? 'border-brand-pink' : (isAvailable ? 'border-slate-800' : 'border-red-900/50')} ${isAvailable ? 'cursor-pointer hover:border-slate-600' : 'opacity-70 cursor-not-allowed'}`; // Estiliza borde y cursor según disponibilidad
+
+                if (isAvailable) { // Asigna manejador de selección solo si está disponible
+                    div.onclick = () => { // Alterna inclusión del brincolín respetando el cupo máximo
+                        if (selectedBouncers.includes(b.id)) { // Desmarca si ya estaba elegido
+                            selectedBouncers = selectedBouncers.filter(id => id !== b.id); // Remueve ID
+                        } else if (selectedBouncers.length < maxAllowed) { // Agrega si aún hay cupo
+                            selectedBouncers.push(b.id); // Añade ID
+                        } else { // Advierte si intenta exceder el límite del paquete
+                            showClientAlert(`El paquete seleccionado solo permite ${maxAllowed} brincolín(es).`); // Muestra alerta temporal de 4s sin bloquear la pantalla
+                            return; // Aborta cambio
+                        } // Cierra lógica de selección
+                        updateSelectedBouncersInput(); // Sincroniza nombres en input oculto
+                        renderBouncers(); // Redibuja estado de selección
+                    }; // Cierra evento click
+                } // Cierra condición de disponibilidad
+
+                const statusBadge = isAvailable
+                    ? '<span class="absolute top-2 left-2 bg-emerald-500/90 backdrop-blur text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">Disponible</span>'
+                    : isOccupiedByDate
+                        ? `<span class="absolute top-2 left-2 bg-red-500/90 backdrop-blur text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">Ocupado el ${fechaOcupado}</span>`
+                        : '<span class="absolute top-2 left-2 bg-amber-500/90 backdrop-blur text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">En Limpieza / Taller</span>'; // Determina insignia superior de estado
+
+                div.innerHTML = `
+                    <div class="h-24 w-full relative ${!isAvailable ? 'grayscale' : ''}">
+                        <img src="${b.image}" class="w-full h-full object-cover" onerror="this.src='/img/menu/default.png'">
+                        ${statusBadge}
+                        ${isSelected ? '<div class="absolute top-2 right-2 w-6 h-6 bg-brand-pink rounded-full flex items-center justify-center shadow-md"><i class="fa-solid fa-check text-white text-xs"></i></div>' : ''}
+                    </div>
+                    <div class="p-3 text-center">
+                        <p class="text-xs font-bold text-white truncate">${b.name}</p>
+                        <p class="text-[10px] text-slate-400">${b.dimensions || 'Incluido en renta'}</p>
+                    </div>
+                `; // Construye vista de tarjeta con imagen, insignia y dimensiones
+                grid.appendChild(div); // Agrega tarjeta al grid
+            }); // Cierra iteración de brincolines
+        } // Cierra renderBouncers
+
+        function updateSelectedBouncersInput() { // Convierte IDs seleccionados en nombres legibles separados por coma para almacenamiento directo
+            const names = selectedBouncers.map(id => bouncerCatalog.find(c => c.id === id)?.name).filter(Boolean); // Mapea IDs a nombres válidos
+            document.getElementById('selected_bouncers').value = names.join(', '); // Guarda cadena separada por comas
+        } // Cierra updateSelectedBouncersInput
+
+        function calculateTotal() { // Consolida renta base, alimentos con descuento topeado y garantía en el resumen lateral
+            const room = rooms.find(r => r.id === selectedRoomId); // Localiza paquete activo
+            const roomPrice = room ? parseFloat(room.price) : 0; // Obtiene tarifa base del salón
+            const roomGuarantee = room ? (parseFloat(room.garantia_base) || 1000) : 1000; // Obtiene garantía del paquete o respaldo de $1,000
+
+            let foodSubtotal = 0; // Inicializa acumulador de alimentos
+            let discountPct = parseFloat(document.getElementById('food_discount_pct')?.value) || 0; // Lee porcentaje capturado
+            if (discountPct < 0) discountPct = 0; // Impide descuentos negativos que inflarían artificialmente el precio
+            if (discountPct > 50) { // Protege el margen operativo imponiendo un techo máximo del 50% en descuentos
+                discountPct = 50; // Fija tope máximo
+                document.getElementById('food_discount_pct').value = 50; // Corrige valor visible en input
+            } // Cierra validación de descuento
+
+            if (hasFoodOption) { // Suma el carrito solo si la modalidad incluye alimentos
+                foodSubtotal = selectedFoodCart.reduce((acc, item) => acc + (item.unit_price * item.quantity), 0); // Multiplica precio por cantidad
+            } // Cierra cálculo de subtotal comida
+
+            const discountAmount = hasFoodOption ? (foodSubtotal * (discountPct / 100)) : 0; // Calcula monto de ahorro
+            const foodNet = hasFoodOption ? Math.max(0, foodSubtotal - discountAmount) : 0; // Garantiza que el neto nunca sea menor a cero
+            const total = roomPrice + foodNet + roomGuarantee; // Calcula gran total del contrato
+
+            document.getElementById('food_subtotal_display').innerText = formatMoney(foodSubtotal); // Actualiza subtotal comida
+            document.getElementById('food_discount_label').innerText = discountPct; // Actualiza etiqueta de porcentaje
+            document.getElementById('food_discount_display').innerText = `-${formatMoney(discountAmount)}`; // Actualiza monto descontado
+            document.getElementById('food_net_display').innerText = formatMoney(foodNet); // Actualiza neto comida
+
+            document.getElementById('sum_room_label').innerText = room ? `Renta ${room.name}:` : 'Renta Paquete:'; // Etiqueta paquete
+            document.getElementById('sum_room').innerText = formatMoney(roomPrice); // Monto paquete
+            document.getElementById('sum_guarantee').innerText = formatMoney(roomGuarantee); // Monto garantía
+
+            if (room) { // Actualiza desglose de sillas y mesas incluidas
+                const sillas = room.capacity; // Sillas equivalentes al aforo
+                const mesas = Math.ceil(room.capacity / 10); // Mesas necesarias (1 por cada 10 personas)
+                document.getElementById('sum_material').innerText = `Mobiliario (${sillas} sillas / ${mesas} mesas):`; // Muestra cantidades exactas
+            } // Cierra actualización de mobiliario
+
+            document.getElementById('sum_food_label').innerText = hasFoodOption ? `Modalidad Alimentos (-${discountPct}%):` : 'Modalidad Alimentos:'; // Etiqueta alimentos
+            document.getElementById('sum_food').innerText = hasFoodOption ? formatMoney(foodNet) : '$0.00'; // Monto alimentos en resumen
+            document.getElementById('sum_total').innerText = formatMoney(total); // Muestra gran total formateado
+            document.getElementById('input_total').value = total.toFixed(2); // Guarda valor numérico exacto
+
+            checkPaymentPolicy(total, roomGuarantee); // Evalúa regla de anticipo vs liquidación forzosa
+            return { roomPrice, roomGuarantee, foodSubtotal, discountPct, foodNet, total }; // Retorna desglose para creación de reserva
+        } // Cierra calculateTotal
+
+        function checkDate() { // Consulta en paralelo disponibilidad de salón y brincolines ocupados para evitar empalmes
+            const date = document.getElementById('event_date').value; // Fecha seleccionada
+            const roomId = document.getElementById('room_id').value; // Paquete seleccionado
+            const feedback = document.getElementById('dateFeedback'); // Mensaje de ocupación de salón
+            if (!date || !roomId) return; // Evita peticiones incompletas
+
+            fetch(`/rentas/eventos/api/disponibilidad?date=${date}&room_id=${roomId}`) // Consulta disponibilidad del salón
+                .then(res => res.json()) // Parsea respuesta JSON
+                .then(data => { // Muestra u oculta alerta de conflicto de fecha
+                    if (data.available) feedback.classList.add('hidden'); // Oculta advertencia si está libre
+                    else feedback.classList.remove('hidden'); // Muestra advertencia si está ocupado
+                }); // Cierra verificación de salón
+
+            fetch(`/rentas/eventos/api/brincolines-ocupados?date=${date}`) // Consulta brincolines reservados en esa fecha
+                .then(res => res.json()) // Parsea respuesta JSON
+                .then(data => { // Actualiza listas locales y redibuja tarjetas de inflables
+                    occupiedBouncers = data.occupied || []; // Guarda nombres ocupados
+                    occupiedDetailsMap = new Map((data.details || []).map(d => [d.name, d.fecha_fmt])); // Mapea fecha formateada por nombre
+                    renderBouncers(); // Re-renderiza brincolines inmediatamente para reflejar ocupación en la nueva fecha
+                }) // Cierra actualización de brincolines
+                .catch(err => console.error("Error al verificar brincolines:", err)); // Registra fallos de red sin romper la UI
+        } // Cierra checkDate
+
+        function checkPaymentPolicy(total, roomGuarantee = 1000) { // Exige pago del 100% si faltan 3 días o menos para asegurar liquidez operativa
+            const dateStr = document.getElementById('event_date').value; // Fecha del evento
+            const policyText = document.getElementById('payment_policy'); // Párrafo explicativo
+            const policyBadge = document.getElementById('policy-badge'); // Insignia superior de política
+            const rowAnticipo = document.getElementById('row-anticipo'); // Fila de opción de apartado
+            const radioTotal = document.querySelector('input[name="payment_mode"][value="total"]'); // Radio button de pago total
+            if (!dateStr) return; // Aborta si no hay fecha
+
+            const today = new Date(); // Obtiene fecha actual
+            today.setHours(0, 0, 0, 0); // Normaliza a medianoche local para calcular diferencia exacta en días calendario
+            const evtDate = new Date(dateStr + 'T00:00:00'); // Evita interpretación UTC que restaría horas según el huso horario
+            const diff = Math.ceil((evtDate - today) / (1000 * 60 * 60 * 24)); // Calcula días naturales de anticipación
+
+            if (diff <= 3) { // Regla de cercanía: 3 días o menos exige liquidación completa
+                rowAnticipo.classList.add('hidden'); // Oculta opción de apartado parcial cuando el evento es inminente
+                radioTotal.checked = true; // Selecciona automáticamente liquidación total
+                policyBadge.className = "text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded text-right leading-tight"; // Estiliza insignia en ámbar
+                policyBadge.innerText = "Pago 100% Requerido"; // Actualiza texto de insignia
+                policyText.innerHTML = `Evento con 3 días o menos de anticipación. Se requiere liquidar el <strong class="text-white">100% (${formatMoney(total)})</strong> hoy.`; // Explica requerimiento
+                currentMinDeposit = total; // Fija el total como pago mínimo obligatorio
+            } else { // Regla estándar: más de 3 días permite apartar con 50% de renta/comida + 100% de garantía
+                rowAnticipo.classList.remove('hidden'); // Habilita opción de anticipo
+                const halfRent = (total - roomGuarantee) / 2; // Calcula 50% solo sobre renta y comida, exigiendo la garantía completa desde el apartado
+                const todayDue = halfRent + roomGuarantee; // Suma mitad de renta/comida más depósito íntegro
+                policyBadge.className = "text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded text-right leading-tight"; // Estiliza insignia en verde
+                policyBadge.innerText = "Apartado 50% Permitido"; // Actualiza texto de insignia
+                policyText.innerHTML = `Puede apartar con el <strong class="text-white">50% (${formatMoney(halfRent)}) + Garantía (${formatMoney(roomGuarantee)}) = Total Hoy: ${formatMoney(todayDue)}</strong>. Liquidación requerida 2 días antes del evento.`; // Detalla cálculo al cliente
+                currentMinDeposit = todayDue; // Fija el mínimo calculado
+            } // Cierra evaluación de días de anticipación
+
+            document.getElementById('label-anticipo').innerText = `Anticipo Mínimo (${formatMoney(currentMinDeposit)})`; // Muestra cifra en radio anticipo
+            document.getElementById('label-total').innerText = `Liquidación Total (${formatMoney(total)})`; // Muestra cifra en radio total
+
+            updatePaymentMode(); // Sincroniza montos de cobro y cambio
+        } // Cierra checkPaymentPolicy
+
+        function updatePaymentMode() { // Autocompleta el monto recibido sugerido al cambiar entre anticipo y liquidación total
+            const mode = document.querySelector('input[name="payment_mode"]:checked').value; // Obtiene modalidad elegida
+            const total = parseFloat(document.getElementById('input_total').value) || 0; // Obtiene total general
+            
+            if (mode === 'anticipo') { // Sugiere monto exacto de anticipo mínimo
+                document.getElementById('received_amount').value = currentMinDeposit.toFixed(2); // Rellena input recibido
+            } else if (mode === 'total') { // Sugiere monto exacto de liquidación total
+                document.getElementById('received_amount').value = total.toFixed(2); // Rellena input recibido
+            } // Cierra autocompletado
+            calcChange(); // Recalcula cambio a devolver
+        } // Cierra updatePaymentMode
+
+        function calcChange() { // Calcula cambio o saldo faltante alertando visualmente si el pago entregado es insuficiente
+            const mode = document.querySelector('input[name="payment_mode"]:checked').value; // Modalidad activa
+            const total = parseFloat(document.getElementById('input_total').value) || 0; // Total contrato
+            const received = parseFloat(document.getElementById('received_amount').value) || 0; // Efectivo/monto entregado
+            
+            let appliedPayment = (mode === 'anticipo') ? currentMinDeposit : total; // Determina monto exigible hoy
+            document.getElementById('deposit').value = appliedPayment.toFixed(2); // Actualiza campo oficial de abono
+
+            const changeEl = document.getElementById('change_display'); // Visor de cambio
+            const receivedInput = document.getElementById('received_amount'); // Input monto recibido
+            const missing = appliedPayment - received; // Diferencia faltante
+
+            if (missing > 0) { // Advierte cuando el dinero entregado no alcanza para cubrir el pago inicial
+                changeEl.innerHTML = `<div class="text-red-500 text-[11px] mb-1 leading-tight">Faltan ${formatMoney(missing)} para cubrir el abono</div><div class="text-slate-500 line-through">$0.00</div>`; // Muestra saldo faltante
+                changeEl.className = "w-full bg-red-950/30 border border-red-700 rounded-xl text-red-400 font-black p-2.5 font-mono text-lg transition-colors"; // Resalta visor en rojo
+                receivedInput.classList.add('border-red-500'); // Marca borde rojo en input
+            } else { // Calcula cambio positivo o exacto ($0.00)
+                const change = received - appliedPayment; // Diferencia a devolver al cliente
+                changeEl.innerText = formatMoney(change); // Formatea cambio
+                changeEl.className = "w-full bg-[#090d16] border border-slate-700 rounded-xl text-emerald-400 font-black p-2.5 font-mono text-lg transition-colors"; // Restaura estilo verde
+                receivedInput.classList.remove('border-red-500'); // Quita borde de error
+            } // Cierra cálculo de cambio
+        } // Cierra calcChange
+
+        const canvas = document.getElementById('signature-pad'); // Elemento canvas para firma manuscrita
+        const ctx = canvas.getContext('2d'); // Contexto gráfico 2D
+        let isDrawing = false; // Indica si el puntero o dedo está presionado dibujando
+        let hasSigned = false; // Bandera de control para exigir que exista al menos un trazo válido antes de confirmar
+
+        function resizeCanvas() { // Escala la resolución interna del lienzo por devicePixelRatio para evitar firmas pixeladas en pantallas Retina/táctiles
+            const ratio = Math.max(window.devicePixelRatio || 1, 1); // Obtiene factor de densidad de píxeles
+            const rect = canvas.getBoundingClientRect(); // Mide dimensiones CSS reales del canvas
+            if (rect.width === 0) return; // Evita borrar el canvas si el contenedor está oculto temporalmente
+            canvas.width = rect.width * ratio; // Escala ancho físico
+            canvas.height = rect.height * ratio; // Escala alto físico
+            ctx.scale(ratio, ratio); // Ajusta escala de dibujo al sistema de coordenadas CSS
+            ctx.strokeStyle = '#f8fafc'; // Trazo claro de alto contraste sobre el lienzo oscuro
+            ctx.lineWidth = 2.2; // Grosor legible similar a bolígrafo
+            ctx.lineCap = 'round'; // Suaviza extremos de trazo para simular firma con bolígrafo
+            ctx.lineJoin = 'round'; // Suaviza vértices de curvas
+        } // Cierra resizeCanvas
+        window.addEventListener('resize', resizeCanvas); // Reajusta lienzo si cambia orientación de tablet o tamaño de ventana
+
+        function getCoords(e) { // Unifica coordenadas de mouse y eventos táctiles relativas al rectángulo del canvas
+            const rect = canvas.getBoundingClientRect(); // Posición del canvas en pantalla
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX; // Coordenada X unificada
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY; // Coordenada Y unificada
+            return { x: clientX - rect.left, y: clientY - rect.top }; // Retorna coordenadas locales dentro del lienzo
+        } // Cierra getCoords
+
+        canvas.addEventListener('mousedown', (e) => { // Inicia trazo con ratón
+            isDrawing = true; // Activa modo dibujo
+            hasSigned = true; // Marca que existe firma
+            document.getElementById('signature-placeholder').classList.add('hidden'); // Oculta texto guía
+            const { x, y } = getCoords(e); // Obtiene punto inicial
+            ctx.beginPath(); // Inicia nueva ruta gráfica
+            ctx.moveTo(x, y); // Posiciona pluma
+        }); // Cierra mousedown
+        canvas.addEventListener('mousemove', (e) => { // Continúa trazo con ratón
+            if (!isDrawing) return; // Ignora movimiento sin clic sostenido
+            const { x, y } = getCoords(e); // Obtiene punto actual
+            ctx.lineTo(x, y); // Traza segmento
+            ctx.stroke(); // Renderiza línea
+        }); // Cierra mousemove
+        window.addEventListener('mouseup', () => { isDrawing = false; }); // Escucha en window para detener el trazo incluso si el cursor sale del canvas
+
+        canvas.addEventListener('touchstart', (e) => { // Inicia trazo táctil
+            e.preventDefault(); // Evita desplazamiento de pantalla mientras el cliente firma con el dedo
+            isDrawing = true; // Activa modo dibujo
+            hasSigned = true; // Marca que existe firma
+            document.getElementById('signature-placeholder').classList.add('hidden'); // Oculta texto guía
+            const { x, y } = getCoords(e); // Obtiene coordenadas táctiles
+            ctx.beginPath(); // Inicia ruta
+            ctx.moveTo(x, y); // Posiciona inicio
+        }, { passive: false }); // Permite llamar preventDefault() en navegadores móviles modernos
+        canvas.addEventListener('touchmove', (e) => { // Continúa trazo táctil
+            if (!isDrawing) return; // Ignora si no hay toque activo
+            e.preventDefault(); // Bloquea el gesto nativo de scroll vertical durante el trazo táctil
+            const { x, y } = getCoords(e); // Obtiene punto actual
+            ctx.lineTo(x, y); // Traza segmento
+            ctx.stroke(); // Dibuja línea
+        }, { passive: false }); // Permite bloquear scroll táctil
+        canvas.addEventListener('touchend', () => { isDrawing = false; }); // Finaliza trazo al levantar el dedo
+
+        function clearSignature() { // Reinicia el lienzo y vuelve a exigir una firma nueva antes de poder enviar
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // Limpia píxeles del canvas
+            hasSigned = false; // Restablece validación de firma obligatoria
+            document.getElementById('signature-placeholder').classList.remove('hidden'); // Vuelve a mostrar texto guía
+        } // Cierra clearSignature
+
+        function previewContract() { // Genera dinámicamente el texto legal del contrato con los datos actuales para revisión del cliente
+            const name = document.getElementById('resp_name').value.trim() || '[Nombre del Responsable]'; // Nombre o marcador
+            const ine = document.getElementById('resp_ine').value.trim() || '[INE]'; // INE o marcador
+            const date = document.getElementById('event_date').value || 'Sin fecha'; // Fecha elegida
+            const startT = document.getElementById('event_start_time').value; // Hora inicio
+            const endT = document.getElementById('event_end_time').value; // Hora fin
+            const room = rooms.find(r => r.id === selectedRoomId); // Objeto paquete
+            const roomName = room ? room.name : 'Sin seleccionar'; // Nombre paquete
+            const roomGuarantee = room ? (parseFloat(room.garantia_base) || 1000) : 1000; // Garantía aplicable
+            const serviceTime = document.getElementById('food_service_time').value; // Hora de servicio de comida
+
+            const foodDetail = hasFoodOption
+                ? `Con Alimentos (Restaurante Snack Bar). Prohibido vendedores externos.<br>
+                   <span class="text-brand-yellow">Hora de servicio de comida:</span> ${serviceTime || 'No definida'} hrs.<br>
+                   <span class="text-slate-400">Menú seleccionado:</span> ${selectedFoodCart.length > 0 ? selectedFoodCart.map(i => `${i.quantity}x ${i.name} ${i.size}`).join(', ') : 'Pendiente de seleccionar'}`
+                : 'Sin Alimentos (El cliente lleva su comida y debe entregar el salón limpio).'; // Redacta cláusula según modalidad elegida
+
+            const signatureImg = hasSigned
+                ? `<div class="pt-3 border-t border-slate-800"><p class="text-slate-400 mb-1">FIRMA DIGITAL DEL RESPONSABLE:</p><img src="${canvas.toDataURL()}" class="h-16 bg-slate-900 rounded p-1 border border-slate-700"></div>`
+                : ''; // Incrusta vista previa de la firma si ya fue trazada
+
+            document.getElementById('contract-text-body').innerHTML = `
+                <div class="text-center font-bold text-sm text-brand-pink uppercase border-b border-slate-800 pb-3 mb-2">
+                    CONTRATO DE ARRENDAMIENTO DE ESPACIO Y MOBILIARIO PARA FIESTA INFANTIL
+                </div>
+                <p><strong class="text-white">CONTRATANTE RESPONSABLE:</strong> ${name} (INE: ${ine})</p>
+                <p><strong class="text-white">FECHA DEL EVENTO:</strong> ${date} | <strong class="text-white">HORARIO:</strong> ${startT} a ${endT} hrs</p>
+                <p><strong class="text-white">PAQUETE:</strong> ${roomName}</p>
+                <p><strong class="text-white">CLÁUSULA 1 (DEPÓSITO Y LIMPIEZA):</strong> El cliente deja una cuota de garantía de ${formatMoney(roomGuarantee)} MXN. Se reembolsará íntegramente al finalizar si el salón se entrega limpio y sin desperfectos.</p>
+                <p><strong class="text-white">CLÁUSULA 2 (DAÑOS A EQUIPO):</strong> El responsable presente en el evento responderá directamente por daños en bocinas, sillas, mesas o pinchaduras en brincolines.</p>
+                <p><strong class="text-white">CLÁUSULA 3 (ALIMENTOS):</strong> Modalidad: ${foodDetail}</p>
+                <p><strong class="text-white">BRINCOLINES INCLUIDOS:</strong> ${document.getElementById('selected_bouncers').value || 'Ninguno seleccionado'}</p>
+                ${signatureImg}
+            `; // Inyecta contrato completo en el cuerpo del modal
+            document.getElementById('modal-contract').classList.remove('hidden'); // Abre ventana modal
+        } // Cierra previewContract
+
+        function confirmAndSubmitBooking() { // Valida reglas de identidad, cupo y pago antes de construir un formulario POST consolidado
+            hideClientAlert(); // Limpia alertas previas
+
+            const name = document.getElementById('resp_name').value.trim(); // Nombre limpio
+            const ine = document.getElementById('resp_ine').value.trim(); // Clave INE limpia
+            const phone = document.getElementById('resp_phone').value.trim(); // Teléfono limpio
+            const address = document.getElementById('resp_address').value.trim(); // Dirección limpia
+            const date = document.getElementById('event_date').value; // Fecha evento
+            const startT = document.getElementById('event_start_time').value; // Hora inicio
+            const endT = document.getElementById('event_end_time').value; // Hora fin
+            const serviceTime = document.getElementById('food_service_time').value; // Hora comida
+
+            if (!/^[A-Z0-9]{18}$/i.test(ine)) { // Asegura que la clave de elector cumpla el estándar oficial mexicano de 18 caracteres
+                showClientAlert('La INE debe contener exactamente 18 caracteres alfanuméricos (letras y números).'); // Muestra error
+                return; // Detiene envío
+            } // Cierra validación INE
+
+            if (!/^\d{3}-\d{3}-\d{4}$/.test(phone)) { // Garantiza formato uniforme de 10 dígitos para notificaciones SMS/WhatsApp
+                showClientAlert('El teléfono debe tener el formato ###-###-#### (10 dígitos numéricos).'); // Muestra error
+                return; // Detiene envío
+            } // Cierra validación teléfono
+
+            if (!date || !selectedRoomId || !name || !address || !hasSigned || !startT || !endT) { // Impide crear contratos legalmente incompletos o sin firma digital
+                showClientAlert('Complete todos los datos obligatorios del responsable del evento (incluyendo horario y firma digital).'); // Muestra error
+                return; // Detiene envío
+            } // Cierra validación campos obligatorios
+
+            if (selectedBouncers.length === 0) { // Obliga a asignar al menos un inflable para reservar su inventario en bodega
+                showClientAlert('Debes seleccionar al menos un brincolín, ya que están incluidos en la renta del paquete.'); // Muestra error
+                return; // Detiene envío
+            } // Cierra validación brincolines
+
+            if (hasFoodOption) { // Valida reglas de catering cuando se eligió con alimentos
+                if (!serviceTime) { // Exige hora programada para cocina
+                    showClientAlert('Indica a qué hora se deberá servir la comida en el evento.'); // Muestra error
+                    return; // Detiene envío
+                } // Cierra validación hora servicio
+                if (selectedFoodCart.length === 0) { // Evita generar órdenes de catering vacías hacia cocina
+                    showClientAlert('Selecciona al menos un platillo del menú para enviar la orden a cocina.'); // Muestra error
+                    return; // Detiene envío
+                } // Cierra validación carrito vacío
+            } // Cierra validación alimentos
+
+            const appliedDeposit = parseFloat(document.getElementById('deposit').value); // Pago inicial exigido
+            const receivedAmount = parseFloat(document.getElementById('received_amount').value) || 0; // Dinero entregado
+
+            if (appliedDeposit < currentMinDeposit) { // Protege la política financiera contra manipulaciones del DOM
+                showClientAlert(`El abono mínimo debe ser de ${formatMoney(currentMinDeposit)}.`); // Muestra error
+                return; // Detiene envío
+            } // Cierra validación abono mínimo
+
+            if (receivedAmount < appliedDeposit) { // Impide registrar un ingreso en caja si el cliente entregó menos dinero del requerido
+                showClientAlert(`El monto recibido es menor al abono. Faltan ${formatMoney(appliedDeposit - receivedAmount)} para cubrir el abono.`); // Muestra error
+                return; // Detiene envío
+            } // Cierra validación monto recibido
+
+            const totals = calculateTotal(); // Recalcula cifras finales exactas
+            const form = document.createElement('form'); // Crea un formulario dinámico para enviar datos complejos (JSON + Base64) por POST estándar
+            form.method = 'POST'; // Método HTTP POST
+            form.action = '/rentas/eventos/crear'; // Endpoint de creación de reserva
+
+            const data = { // Diccionario completo de campos a enviar al servidor
+                event_date: date, // Fecha del evento
+                event_start_time: startT, // Hora inicio
+                event_end_time: endT, // Hora fin
+                guest_count: document.getElementById('guest_count').value, // Número de invitados
+                room_id: selectedRoomId, // ID del paquete
+                includes_food: hasFoodOption ? 1 : 0, // Bandera de modalidad con comida
+                food_service_time: hasFoodOption ? serviceTime : '', // Hora servicio comida
+                food_discount_pct: hasFoodOption ? totals.discountPct : 0, // Porcentaje de descuento aplicado
+                food_subtotal: hasFoodOption ? totals.foodSubtotal.toFixed(2) : 0, // Subtotal bruto comida
+                food_total: hasFoodOption ? totals.foodNet.toFixed(2) : 0, // Total neto comida
+                selected_food_items: hasFoodOption ? JSON.stringify(selectedFoodCart) : '[]', // Serializa el carrito completo para que el backend inserte los ítems de comanda
+                speaker: 1, // Bocina incluida por defecto
+                selected_bouncers: document.getElementById('selected_bouncers').value, // Nombres de brincolines
+                responsible_name: name, // Nombre del contratante
+                responsible_ine: ine, // Clave INE
+                responsible_phone: phone, // Teléfono formateado
+                responsible_address: address, // Domicilio completo
+                responsible_signature: canvas.toDataURL('image/png'), // Exporta la firma como imagen PNG en Base64 para incrustarla en el contrato guardado
+                total: totals.total.toFixed(2), // Total contrato + garantía
+                deposit: appliedDeposit.toFixed(2), // Pago inicial recibido
+                payment_type: document.getElementById('payment_type').value, // Método de pago
+                received_amount: receivedAmount.toFixed(2), // Efectivo entregado
+                change_amount: document.getElementById('change_display').innerText.replace('$', '').replace(/,/g, '') // Limpia formato monetario para guardar valor decimal puro
+            }; // Cierra payload de datos
+
+            for (const key in data) { // Convierte cada propiedad en un input oculto
+                const input = document.createElement('input'); // Crea elemento input
+                input.type = 'hidden'; // Tipo oculto
+                input.name = key; // Nombre del campo
+                input.value = data[key]; // Valor serializado
+                form.appendChild(input); // Adjunta al formulario
+            } // Cierra construcción de inputs
+            document.body.appendChild(form); // Inserta formulario en el DOM
+            form.submit(); // Envía petición POST al backend
+        } // Cierra confirmAndSubmitBooking
+
+        document.getElementById('resp_phone').addEventListener('input', function (e) { // Aplica máscara automática ###-###-#### mientras se escribe para evitar errores de formato
+            let x = e.target.value.replace(/\D/g, '').match(/(\d{0,3})(\d{0,3})(\d{0,4})/); // Extrae solo dígitos en grupos 3-3-4
+            e.target.value = !x[2] ? x[1] : x[1] + '-' + x[2] + (x[3] ? '-' + x[3] : ''); // Reconstruye cadena con guiones
+        }); // Cierra máscara telefónica
+
+        function filterActiveEvents() { // Filtra tarjetas en cliente sin recargar la vista ni perder el estado de los modales
+            const query = (document.getElementById('search-active-events').value || '').toLowerCase().trim(); // Texto de búsqueda
+            document.querySelectorAll('.event-card').forEach(card => { // Recorre tarjetas activas
+                const resp = card.getAttribute('data-responsible') || ''; // Lee nombre indexado
+                card.style.display = resp.includes(query) ? 'flex' : 'none'; // Muestra u oculta tarjeta
+            }); // Cierra iteración
+        } // Cierra filterActiveEvents
+
+        function openCheckout(id, name, deposit) { // Prepara el modal de inspección limpiando incidencias previas de otros eventos
+            currentDepositAmount = parseFloat(deposit) || 1000; // Almacena garantía en custodia
+            document.getElementById('checkoutForm').action = `/rentas/eventos/${id}/checkout`; // Configura ruta POST del evento
+            document.getElementById('chk_name').innerText = name; // Muestra nombre del titular
+            document.getElementById('chk_deposit').innerText = `${formatMoney(currentDepositAmount)} MXN`; // Muestra garantía
+
+            document.querySelectorAll('.evt-incidencia-check').forEach(cb => cb.checked = false); // Desmarca casillas de incidencias previas
+            document.getElementById('damage_description_container').classList.add('hidden'); // Oculta campo de observaciones
+            document.getElementById('damage_description').value = ''; // Limpia texto previo
+            document.getElementById('damage_description').required = false; // Quita obligatoriedad inicial
+
+            recalcEventCheckout(); // Calcula reembolso del 100% por defecto
+            document.getElementById('modal-checkout').classList.remove('hidden'); // Abre modal check-out
+        } // Cierra openCheckout
+
+        function recalcEventCheckout() { // Suma porcentajes de penalización topeados al 100% y actualiza montos de reembolso en tiempo real
+            let pctSum = 0; // Acumulador porcentual
+            document.querySelectorAll('.evt-incidencia-check:checked').forEach(cb => { // Suma casillas marcadas
+                pctSum += parseFloat(cb.dataset.pct) || 0; // Añade porcentaje de cada incidencia
+            }); // Cierra suma
+            const porcentajeRetenido = Math.min(pctSum, 100); // Impide retener más del 100% del depósito en custodia
+            const montoRetenido = (currentDepositAmount * porcentajeRetenido) / 100; // Calcula monto retenido
+            const montoReembolsar = currentDepositAmount - montoRetenido; // Calcula saldo a devolver
+
+            document.getElementById('evt_pct_retenido').value = porcentajeRetenido; // Sincroniza campo oculto
+
+            const damageContainer = document.getElementById('damage_description_container'); // Contenedor de texto de daños
+            const damageTextarea = document.getElementById('damage_description'); // Campo textarea
+            const btn = document.getElementById('btn_evt_checkout'); // Botón principal de confirmación
+
+            if (porcentajeRetenido > 0) { // Exige justificación escrita cada vez que se descuenta dinero de la garantía del cliente
+                damageContainer.classList.remove('hidden'); // Muestra textarea
+                damageTextarea.required = true; // Hace obligatorio describir el daño
+            } else { // Sin incidencias: reembolso íntegro
+                damageContainer.classList.add('hidden'); // Oculta textarea
+                damageTextarea.required = false; // Retira obligatoriedad
+                damageTextarea.value = ''; // Limpia texto
+            } // Cierra visibilidad de observaciones
+
+            if (porcentajeRetenido === 0) { // Estado verde: devolución completa
+                btn.className = "w-2/3 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl transition uppercase"; // Estilo verde
+                btn.innerText = `Aprobar & Reembolsar ${formatMoney(montoReembolsar)}`; // Etiqueta de devolución total
+            } else if (porcentajeRetenido < 100) { // Estado ámbar: retención parcial
+                btn.className = "w-2/3 py-3 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-xl transition uppercase"; // Estilo ámbar
+                btn.innerText = `Retener ${porcentajeRetenido}% (${formatMoney(montoRetenido)}) & Reembolsar ${formatMoney(montoReembolsar)}`; // Detalla retención y reembolso
+            } else { // Estado rojo: retención del 100%
+                btn.className = "w-2/3 py-3 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl transition uppercase"; // Estilo rojo
+                btn.innerText = `Retener 100% (${formatMoney(montoRetenido)}) & Cerrar`; // Indica retención total
+            } // Cierra actualización de botón
+        } // Cierra recalcEventCheckout
+
+        document.getElementById('checkoutForm').addEventListener('submit', function(e) { // Doble validación JS antes de cerrar contablemente el evento con retención
+            const pct = parseFloat(document.getElementById('evt_pct_retenido').value) || 0; // Lee porcentaje retenido
+            if (pct > 0) { // Verifica existencia de descripción si hay penalización
+                const desc = document.getElementById('damage_description').value.trim(); // Limpia espacios en blanco
+                if (!desc) { // Bloquea envío si no hay justificación real
+                    e.preventDefault(); // Detiene el envío si el operador solo puso espacios en blanco en la observación
+                    alert('Por favor, describe el daño u observaciones antes de continuar.'); // Alerta al usuario
+                } // Cierra validación de texto
+            } // Cierra condición de retención
+        }); // Cierra listener submit check-out
+
+        function openEditRoomModal(id, name, size, capacity, price, garantia = 1000) { // Configura dinámicamente la ruta PUT/POST de actualización del paquete seleccionado
+            document.getElementById('editRoomForm').action = `/rentas/salones/${id}/update`; // Asigna endpoint de actualización
+            document.getElementById('edit_room_name').value = name; // Precarga nombre
+            document.getElementById('edit_room_size').value = size; // Precarga tamaño
+            document.getElementById('edit_room_capacity').value = capacity; // Precarga capacidad
+            document.getElementById('edit_room_price').value = price; // Precarga precio
+            document.getElementById('edit_room_garantia').value = garantia; // Precarga garantía base
+            document.getElementById('modal-edit-room').classList.remove('hidden'); // Muestra modal de edición
+        } // Cierra openEditRoomModal
+
+        function closeModal(id) { // Reutiliza una sola función para cerrar cualquier ventana emergente del módulo
+            document.getElementById(id).classList.add('hidden'); // Oculta el modal indicado
+        } // Cierra closeModal
+
+        window.onload = () => { // Inicializa fecha sugerida (+5 días para habilitar apartado por defecto) y sincroniza todos los componentes
+            const d = new Date(); // Obtiene fecha actual
+            d.setDate(d.getDate() + 5); // Suma 5 días calendario
+            document.getElementById('event_date').value = d.toISOString().split('T')[0]; // Asigna fecha sugerida al input
+
+            resizeCanvas(); // Calibra resolución del pad de firma
+            initFoodCategories(); // Genera pestañas de categorías de alimentos
+            renderFoodMenu(); // Renderiza catálogo inicial de platillos
+            renderRooms(); // Renderiza paquetes y brincolines
+            checkDate(); // Consulta disponibilidad inicial en servidor
+            calculateTotal(); // Calcula cotización y política inicial
+        }; // Cierra inicialización al cargar ventana
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo del documento -->
+</html> <!-- Finaliza documento HTML -->

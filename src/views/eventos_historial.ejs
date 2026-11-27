@@ -1,0 +1,43 @@
+<!-- Identifica el propósito de esta plantilla auxiliar dentro de las vistas del módulo de rentas -->
+<!-- Para ver los eventos finalizados -->
+
+<!DOCTYPE html> <!-- Activa el modo estándar del navegador para evitar inconsistencias de renderizado en tablas -->
+<html lang="es"> <!-- Define el idioma base para lectores de pantalla y formateo regional del navegador -->
+<head>
+    <meta charset="UTF-8"> <!-- Garantiza la correcta visualización de acentos y caracteres propios del español -->
+    <title>Historial de Eventos</title> <!-- Permite identificar rápidamente el módulo activo en las pestañas del navegador -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"> <!-- Aplica estilos tabulares listos para producción sin configurar hojas CSS locales en esta vista -->
+</head>
+<body class="bg-light"> <!-- Reduce la fatiga visual en pantallas de consulta administrativa mediante un fondo neutro suave -->
+<%- include('partials/navbar', { user: user }) %> <!-- Reutiliza la navegación global manteniendo el contexto de sesión y permisos del usuario -->
+<div class="container mt-4"> <!-- Centra el contenido y añade margen superior para separarlo visualmente de la barra de navegación -->
+    <h2>Historial de Eventos Finalizados</h2> <!-- Delimita el contexto de la vista para diferenciar eventos cerrados de los activos -->
+    <a href="/rentas/eventos" class="btn btn-secondary mb-3">← Volver a Eventos</a> <!-- Facilita el retorno inmediato al flujo operativo principal sin depender del botón Atrás -->
+    
+    <table class="table table-striped bg-white shadow-sm"> <!-- Alterna tonos por fila y eleva el contenedor para facilitar la lectura horizontal de montos -->
+        <thead> <!-- Separa estructuralmente los encabezados de los datos para accesibilidad y estilos -->
+            <tr>
+                <th>Fecha</th> <!-- Permite auditar cronológicamente cuándo se llevó a cabo cada renta -->
+                <th>Salón</th> <!-- Identifica qué espacio físico o paquete generó el ingreso -->
+                <th>Cliente</th> <!-- Vincula el registro financiero con el titular responsable del contrato -->
+                <th>Total Evento</th> <!-- Muestra el ingreso bruto pactado antes de ajustes por garantía -->
+                <th>Daños</th> <!-- Transparenta las retenciones aplicadas por incidencias durante la inspección de salida -->
+                <th>Devolución Garantía</th> <!-- Confirma el monto neto reintegrado al cliente al cerrar el expediente -->
+            </tr>
+        </thead>
+        <tbody>
+            <% history.forEach(h => { %> <!-- Itera sobre los registros cerrados enviados por el controlador para construir el reporte -->
+                <tr>
+                    <td><%= new Date(h.event_date).toLocaleDateString() %></td> <!-- Convierte el timestamp ISO de la base de datos a una fecha legible para el personal -->
+                    <td><%= h.room_name %></td> <!-- Muestra el nombre comercial del paquete contratado -->
+                    <td><%= h.responsible_name %></td> <!-- Despliega el nombre del contratante para aclaraciones o historial crediticio -->
+                    <td>$<%= parseFloat(h.total).toFixed(2) %></td> <!-- Normaliza a dos decimales para evitar errores de formato cuando SQL devuelve strings numéricos -->
+                    <td class="text-danger">-$<%= parseFloat(h.checkout_damages).toFixed(2) %></td> <!-- Resalta en rojo las deducciones para distinguir visualmente cargos por desperfectos -->
+                    <td class="text-success fw-bold">$<%= parseFloat(h.refund_amount).toFixed(2) %></td> <!-- Destaca en verde y negrita el saldo final entregado al cliente -->
+                </tr>
+            <% }) %> <!-- Cierra el ciclo de iteración de registros históricos -->
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

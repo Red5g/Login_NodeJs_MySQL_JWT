@@ -1,0 +1,391 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para garantizar compatibilidad con Flexbox, Grid y Fetch API -->
+<html lang="es" class="h-full bg-slate-50"> <!-- Define idioma español, altura completa y fondo claro descansado para turnos largos -->
+<head> <!-- Agrupa metadatos, estilos y fuentes antes de construir la interfaz operativa -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de clientes y platillos -->
+    <title>Recepción — Snacks & More</title> <!-- Identifica la estación de entrega y control de piso en las pestañas del navegador -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Habilita clases utilitarias responsivas sin requerir compilación previa -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía clara para distinguir pedidos para llevar, en mesa y estados de ocupación -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa tipografía de alta legibilidad para lectura rápida a distancia en mostrador -->
+    <script> // Extiende Tailwind con la identidad cromática y tipográfica del establecimiento
+        tailwind.config = { theme: { extend: { colors: { brand: { red: '#e11d48', yellow: '#facc15' } }, fontFamily: { sans: ['Poppins', 'sans-serif'] } } } } // Estandariza colores corporativos y fuente principal
+    </script> <!-- Cierra configuración de Tailwind -->
+</head> <!-- Cierra cabecera del documento -->
+<body class="h-full font-sans flex flex-col overflow-hidden"> <!-- Estructura un layout fijo a pantalla completa evitando doble barra de desplazamiento -->
+
+    <!-- HEADER GLOBAL -->
+    <header class="bg-brand-red text-white flex-none flex items-center justify-between px-6 py-4 shadow-md z-20"> <!-- Mantiene visible la navegación entre estaciones operativas en todo momento -->
+        <div class="flex items-center space-x-4"> <!-- Agrupa logotipo, nombre del módulo y operador activo -->
+            <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16 object-contain bg-white rounded-lg p-1"> <!-- Provee fondo blanco al logo para preservar sus colores originales sobre el rojo -->
+            <div class="border-l border-white/30 pl-4"> <!-- Separa visualmente la identidad de marca del módulo operativo -->
+                <h1 class="font-black text-xl tracking-wide">Recepción</h1> <!-- Comunica la estación activa al personal en turno -->
+                <p class="text-sm text-red-100 font-semibold"><%= user.name %></p> <!-- Muestra únicamente el nombre del operador autenticado para trazabilidad -->
+            </div> <!-- Cierra bloque de título y usuario -->
+        </div> <!-- Cierra grupo izquierdo del encabezado -->
+        <div class="flex space-x-2 text-sm font-bold items-center"> <!-- Agrupa accesos directos permitidos según permisos del usuario -->
+            <% if(user.role === 'administrador' || user.role === 'cajero') { %> <!-- Restringe el acceso a Caja solo a perfiles autorizados -->
+                <a href="/caja" class="hover:bg-white/10 px-4 py-2 rounded-lg flex items-center transition"><i class="fa-solid fa-cash-register mr-2"></i> Caja</a> <!-- Permite alternar rápidamente al punto de cobro -->
+            <% } %> <!-- Cierra condición de acceso a Caja -->
+            <% if(user.role === 'administrador' || user.role === 'cocina') { %> <!-- Restringe la vista de preparación solo a Cocina y Administración -->
+                <a href="/cocina" class="hover:bg-white/10 px-4 py-2 rounded-lg flex items-center transition"><i class="fa-solid fa-kitchen-set mr-2"></i> Cocina</a> <!-- Permite revisar tiempos de preparación directamente -->
+            <% } %> <!-- Cierra condición de acceso a Cocina -->
+            <% if(user.role === 'administrador' || user.role === 'recepcion') { %> <!-- Verifica permiso para operar el módulo de Recepción -->
+                <a href="/recepcion" class="bg-brand-yellow text-slate-900 px-4 py-2 rounded-lg flex items-center shadow"><i class="fa-solid fa-bell-concierge mr-2"></i> Recepción</a> <!-- Destaca en amarillo la pestaña actualmente activa -->
+            <% } %> <!-- Cierra condición de acceso a Recepción -->
+            <div class="border-l border-white/30 pl-3 ml-2 flex space-x-2"> <!-- Separa acciones de navegación operativa de la salida del sistema -->
+                <% if(user.role === 'administrador') { %> <!-- Diferencia el retorno: el administrador regresa a su panel; el operativo cierra sesión -->
+                    <a href="/admin" class="bg-white text-brand-red px-4 py-2 rounded-lg flex items-center"><i class="fa-solid fa-house mr-1"></i> Volver al inicio</a> <!-- Retorna al tablero administrativo central -->
+                <% } else { %> <!-- Rama para personal operativo en turno -->
+                    <a href="/logout" class="bg-black/20 text-white hover:bg-black/40 px-4 py-2 rounded-lg flex items-center transition"><i class="fa-solid fa-right-from-bracket mr-1"></i> Salir</a> <!-- Protege la terminal cerrando sesión al terminar turno -->
+                <% } %> <!-- Cierra bifurcación de salida -->
+            </div> <!-- Cierra contenedor de salida -->
+        </div> <!-- Cierra barra de enlaces -->
+    </header> <!-- Cierra encabezado global -->
+
+    <!-- SUBHEADER TIEMPO -->
+    <div class="bg-[#b91c1c] text-white flex-none flex items-center justify-between px-6 py-1.5 text-sm font-bold"> <!-- Provee referencia horaria constante para controlar tiempos de entrega -->
+        <span class="flex items-center bg-white/10 px-3 py-1 rounded"><i class="fa-regular fa-clock mr-2"></i> <span id="live-clock" class="tracking-wider"></span></span> <!-- Muestra reloj en vivo actualizado cada segundo -->
+    </div> <!-- Cierra subheader de tiempo -->
+
+    <main class="flex-1 p-8 overflow-y-auto"> <!-- Permite desplazamiento vertical independiente manteniendo fijos encabezado y reloj -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border mb-6"> <!-- Contextualiza las tareas principales del puesto de recepción -->
+            <h2 class="text-xl font-black text-slate-800"><i class="fa-solid fa-bell-concierge text-brand-red mr-2"></i> Recepción y Entrega de Pedidos</h2> <!-- Título operativo de la vista -->
+            <p class="text-xs text-slate-500 mt-1">Monitorea entregas pendientes a mesa o empaque para llevar.</p> <!-- Resume el flujo de despacho hacia cliente o comedor -->
+        </div> <!-- Cierra tarjeta introductoria -->
+
+        <!-- LISTOS -->
+        <div class="mb-8"> <!-- Prioriza visualmente en la parte superior las órdenes terminadas para evitar que se enfríen -->
+            <h3 class="text-sm font-bold text-emerald-600 mb-3 flex items-center"><i class="fa-solid fa-circle-check mr-2"></i> LISTOS PARA ENTREGAR / LLEVAR A MESA</h3> <!-- Encabezado de atención inmediata -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="ready-orders"></div> <!-- Contenedor poblado dinámicamente con comandas listas -->
+        </div> <!-- Cierra sección de pedidos listos -->
+
+        <!-- PENDIENTES -->
+        <div class="mb-10"> <!-- Permite anticipar al personal qué pedidos están próximos a salir de cocina -->
+            <h3 class="text-sm font-bold text-amber-500 mb-3 flex items-center"><i class="fa-solid fa-clock-rotate-left mr-2"></i> COMANDAS EN PROCESO / PENDIENTES EN COCINA</h3> <!-- Encabezado de seguimiento en preparación -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="pending-orders"></div> <!-- Contenedor poblado dinámicamente con comandas activas en cocina -->
+        </div> <!-- Cierra sección de pedidos pendientes -->
+
+        <!-- =========================================================
+             MAPEO DE MESAS: DISTRIBUCIÓN DEL ESTABLECIMIENTO
+             ========================================================= -->
+        <section class="pt-6 border-t border-slate-200 space-y-4"> <!-- Separa el seguimiento de comandas del control físico de mesas en piso -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"> <!-- Alinea filtros de búsqueda con el identificador del plano -->
+                <div class="flex flex-wrap items-center gap-3"> <!-- Agrupa búsqueda por número/cliente y filtro por disponibilidad -->
+                    <div class="relative"> <!-- Permite incrustar icono de lupa dentro del campo de búsqueda -->
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i> <!-- Icono decorativo de búsqueda -->
+                        <input type="text" id="map-search-input" oninput="renderTablesMap(currentTables)" placeholder="Buscar mesa..."
+                            class="bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs font-medium text-slate-700 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-300 w-52"> <!-- Filtra mesas en tiempo real por número o comensal -->
+                    </div> <!-- Cierra buscador de mesas -->
+
+                    <select id="map-status-filter" onchange="renderTablesMap(currentTables)"
+                        class="bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold text-slate-700 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-300 cursor-pointer"> <!-- Permite aislar rápidamente mesas libres para asignar nuevos clientes -->
+                        <option value="todos">Todos los Estatus</option> <!-- Muestra distribución completa -->
+                        <option value="libre">Libre</option> <!-- Filtra mesas disponibles -->
+                        <option value="ocupada">Ocupada</option> <!-- Filtra mesas con servicio activo -->
+                    </select> <!-- Cierra filtro de estatus -->
+                </div> <!-- Cierra controles de filtrado -->
+
+                <div class="bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-xs text-xs font-extrabold text-slate-800 flex items-center gap-2 w-fit"> <!-- Identifica visualmente el módulo de mapa de piso -->
+                    <i class="fa-solid fa-map-location-dot text-slate-700"></i> <!-- Icono de ubicación -->
+                    <span>Plano del Local</span> <!-- Etiqueta del mapa -->
+                </div> <!-- Cierra insignia del plano -->
+            </div> <!-- Cierra barra superior del mapa -->
+
+            <!-- Tarjeta principal de Distribución del Establecimiento -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6"> <!-- Enmarca el croquis del comedor para facilitar su lectura -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5"> <!-- Alinea título del plano con leyenda de colores -->
+                    <div> <!-- Descripción del esquema -->
+                        <h3 class="text-base font-extrabold text-slate-800">Distribución del Establecimiento</h3> <!-- Título del plano -->
+                        <p class="text-xs text-slate-400 mt-0.5">Representación esquemática de la disposición en piso</p> <!-- Subtítulo explicativo -->
+                    </div> <!-- Cierra bloque de título -->
+
+                    <!-- Leyenda de colores -->
+                    <div class="flex items-center gap-4 text-xs font-bold text-slate-600"> <!-- Clarifica el código semántico de colores para evitar errores al asignar mesa -->
+                        <span class="flex items-center gap-1.5"> <!-- Indicador verde -->
+                            <span class="w-2.5 h-2.5 rounded-[3px] bg-[#10b981] inline-block"></span> Libre <!-- Color verde esmeralda para disponibilidad -->
+                        </span> <!-- Cierra indicador libre -->
+                        <span class="flex items-center gap-1.5"> <!-- Indicador rojo -->
+                            <span class="w-2.5 h-2.5 rounded-[3px] bg-[#f43f5e] inline-block"></span> Ocupada <!-- Color rosa/rojo para ocupación activa -->
+                        </span> <!-- Cierra indicador ocupada -->
+                    </div> <!-- Cierra leyenda -->
+                </div> <!-- Cierra cabecera de tarjeta -->
+
+                <!-- Área esquemática del piso -->
+                <div class="bg-slate-50/80 border border-dashed border-slate-200 rounded-2xl p-6"> <!-- Delimita el área física del comedor mediante borde discontinuo -->
+                    <div class="inline-flex items-center gap-2 bg-white border border-slate-200/80 px-3.5 py-1.5 rounded-lg shadow-2xs mb-6"> <!-- Marca el punto de acceso como referencia espacial para orientar al personal -->
+                        <span class="w-1.5 h-3.5 bg-amber-700/70 rounded-[2px] inline-block"></span> <!-- Simboliza el marco de la puerta de entrada -->
+                        <span class="text-[11px] font-extrabold text-slate-600 tracking-wider uppercase">ENTRADA / RECEPCIÓN</span> <!-- Punto de referencia -->
+                    </div> <!-- Cierra marcador de entrada -->
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5" id="tables-floor-grid"></div> <!-- Cuadrícula responsiva donde se renderizan las mesas interactivas -->
+                </div> <!-- Cierra área esquemática -->
+            </div> <!-- Cierra tarjeta del mapa -->
+        </section> <!-- Cierra sección de mapeo de mesas -->
+    </main> <!-- Cierra contenedor principal -->
+
+    <!-- Script de Alertas (SweetAlert2) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <!-- Carga librería de notificaciones modales y toasts no intrusivos -->
+
+    <script> // Lógica de actualización en tiempo real, despacho de comandas y liberación de mesas
+        function updateClock() { document.getElementById('live-clock').innerText = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }); } // Formatea la hora local en formato 12h legible para mostrador
+        setInterval(updateClock, 1000); updateClock(); // Mantiene el reloj sincronizado cada segundo desde la carga inicial
+
+        let currentTables = <%- typeof tables !== 'undefined' ? JSON.stringify(tables) : '[]' %>; // Precarga estado inicial de mesas desde el servidor para pintar el plano sin espera
+
+        function showAlert4s(options) { // Centraliza alertas informativas garantizando cierre automático a los 4 segundos
+            return Swal.fire({ // Invoca notificación estilizada
+                timer: 4000, // Cierra automáticamente tras 4000 ms para no bloquear la operación
+                timerProgressBar: true, // Muestra indicador visual del tiempo restante
+                ...options // Permite personalizar icono, título, texto o modo toast
+            }); // Cierra llamada a Swal
+        } // Cierra helper de alertas
+
+        async function fetchReception() { // Consulta periódicamente pedidos y ocupación de mesas sin recargar la página
+            try { // Protege el ciclo de sondeo ante interrupciones temporales de red
+                const res = await fetch('/cocina/api/pedidos'); // Obtiene estado consolidado de comandas y comedor
+                const data = await res.json(); // Parsea respuesta JSON
+                renderReception(data.listos, data.pendientes); // Actualiza tarjetas de pedidos listos y en preparación
+                if (Array.isArray(data.tables)) { // Valida estructura de arreglo antes de sobrescribir estado local
+                    currentTables = data.tables; // Sincroniza estado actualizado de mesas
+                } // Cierra validación de mesas
+                renderTablesMap(currentTables); // Refresca colores y tooltips del plano
+            } catch (error) { console.error(error); } // Registra fallos en consola sin detener el intervalo
+        } // Cierra función de sondeo
+
+        function getTableStatus(t) { // Determina de forma unificada si una mesa está ocupada por orden activa o estado explícito
+            if (t.order_id !== null || t.status === 'ocupada') return 'ocupada'; // Prioriza presencia de orden vinculada o bandera ocupada
+            return 'libre'; // Considera disponible en cualquier otro caso
+        } // Cierra evaluación de estado de mesa
+
+        function renderTablesMap(tables) { // Dibuja las tarjetas interactivas de cada mesa aplicando filtros de búsqueda y estatus
+            const grid = document.getElementById('tables-floor-grid'); // Localiza cuadrícula destino
+            if (!grid) return; // Evita errores si el contenedor no existe
+
+            const searchVal = (document.getElementById('map-search-input')?.value || '').toLowerCase().trim(); // Normaliza criterio de búsqueda
+            const statusFilter = document.getElementById('map-status-filter')?.value || 'todos'; // Lee filtro de disponibilidad
+
+            const filtered = (tables || []).filter(t => { // Filtra mesas por identificador, número, cliente y estatus
+                const st = getTableStatus(t); // Calcula estado actual
+                const label = `m-${t.number}`; // Construye etiqueta buscable (ej. m-4)
+                const matchSearch = !searchVal
+                    || label.includes(searchVal)
+                    || String(t.number).includes(searchVal)
+                    || (t.customer_name && t.customer_name.toLowerCase().includes(searchVal)); // Permite buscar también por nombre del cliente sentado
+                const matchStatus = statusFilter === 'todos' || st === statusFilter; // Valida coincidencia con selector
+                return matchSearch && matchStatus; // Conserva mesas que cumplen ambos criterios
+            }); // Cierra filtrado de mesas
+
+            if (filtered.length === 0) { // Informa cuando ningún elemento coincide con los filtros activos
+                grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs font-semibold">No se encontraron mesas con ese filtro.</div>`; // Mensaje vacío
+                return; // Detiene renderizado
+            } // Cierra validación de lista vacía
+
+            grid.innerHTML = filtered.map(t => { // Construye cada botón de mesa con color semántico y tooltip informativo
+                const st = getTableStatus(t); // Evalúa disponibilidad
+                const bgClass = st === 'ocupada'
+                    ? 'bg-[#f43f5e] hover:bg-[#e11d48] shadow-rose-500/20'
+                    : 'bg-[#10b981] hover:bg-[#059669] shadow-emerald-500/20'; // Asigna rojo a ocupada y verde a libre
+
+                const tooltip = st === 'ocupada' && t.customer_name
+                    ? `Ocupada por: ${t.customer_name} (Clic para liberar)`
+                    : 'Mesa disponible'; // Muestra titular actual al pasar el cursor
+
+                return `
+                    <div onclick="handleTableClick(${t.number})" title="${tooltip}"
+                        class="${bgClass} text-white rounded-2xl py-5 px-4 text-center shadow-md transition-all duration-150 transform hover:-translate-y-0.5 cursor-pointer select-none flex flex-col items-center justify-center">
+                        <span class="font-black text-lg tracking-wide leading-tight">M-${t.number}</span>
+                        <span class="text-xs font-medium text-white/90 mt-0.5">${t.capacity} cap.</span>
+                    </div>
+                `; // Retorna tarjeta interactiva de mesa
+            }).join(''); // Inserta todas las mesas en el plano
+        } // Cierra renderizado del plano
+
+        function handleTableClick(tableNumber) { // Gestiona el clic sobre una mesa: informa si ya está libre o solicita confirmación para liberarla
+            const table = currentTables.find(t => Number(t.number) === Number(tableNumber)); // Busca datos actualizados de la mesa
+            if (!table) return; // Sale si no se encuentra
+
+            const st = getTableStatus(table); // Verifica estado actual
+
+            if (st === 'libre') { // Evita peticiones innecesarias al servidor si la mesa ya está disponible
+                showAlert4s({ // Muestra aviso informativo con cierre automático a los 4 segundos
+                    icon: 'info', // Icono informativo
+                    title: `Mesa M-${tableNumber}`, // Título con número de mesa
+                    text: `La mesa M-${tableNumber} ya está liberada.`, // Mensaje claro
+                    showConfirmButton: false // Omite botón ya que se cierra solo
+                }); // Cierra alerta
+                return; // Finaliza ejecución
+            } // Cierra verificación de mesa libre
+
+            Swal.fire({ // Solicita confirmación explícita antes de liberar una mesa ocupada por accidente
+                title: `Liberar Mesa M-${tableNumber}`, // Título de confirmación
+                text: table.customer_name
+                    ? `Ocupada por ${table.customer_name}. ¿Marcar como limpia y disponible?`
+                    : '¿Marcar esta mesa como limpia y disponible?', // Contextualiza quién ocupa la mesa
+                icon: 'question', // Icono de confirmación
+                showCancelButton: true, // Permite cancelar si fue un toque accidental
+                confirmButtonText: 'Marcar Limpia', // Acción afirmativa
+                cancelButtonText: 'Cancelar', // Acción de cancelación
+                confirmButtonColor: '#10b981' // Verde acorde a disponibilidad
+            }).then(async (result) => { // Ejecuta liberación si el operador confirma
+                if (result.isConfirmed) { // Verifica confirmación explícita
+                    await executeFreeTable(tableNumber); // Llama al endpoint de liberación
+                } // Cierra validación de confirmación
+            }); // Cierra promesa de diálogo
+        } // Cierra manejador de clic en mesa
+
+        function renderReception(listos, pendientes) { // Agrupa ítems por comanda y renderiza tarjetas de entrega y preparación
+            const readyContainer = document.getElementById('ready-orders'); // Contenedor de órdenes listas
+            const pendingContainer = document.getElementById('pending-orders'); // Contenedor de órdenes en cocina
+            readyContainer.innerHTML = ''; // Limpia vista previa de listos
+            pendingContainer.innerHTML = ''; // Limpia vista previa de pendientes
+
+            const ordersReady = {}; // Diccionario para consolidar múltiples platillos bajo su order_id
+            if(listos) listos.forEach(item => { if(!ordersReady[item.order_id]) ordersReady[item.order_id] = { ...item, items: [] }; ordersReady[item.order_id].items.push(item); }); // Agrupa renglones de la misma comanda
+
+            if(Object.keys(ordersReady).length === 0) { // Muestra estado vacío cuando no hay entregas pendientes
+                readyContainer.innerHTML = `<div class="col-span-3 text-center py-6 text-slate-400 text-sm">No hay pedidos listos por entregar.</div>`; // Mensaje vacío
+            } else { // Renderiza cada comanda lista con botón diferenciado según sea para llevar o comedor
+                Object.values(ordersReady).forEach(order => { // Itera comandas consolidadas
+                    let itemsText = order.items.map(i => `${i.quantity}x ${i.recipe_name}`).join(', '); // Resume platillos incluidos
+                    
+                    let actionBtn = ''; // Almacena botón específico según modalidad de consumo
+                    if (order.takeaway) { // Despacho directo en bolsa para llevar
+                        actionBtn = `<button type="button" onclick="processDelivery(${order.order_id}, false)" class="w-full bg-brand-yellow hover:bg-yellow-400 text-slate-900 font-black py-2.5 rounded-lg text-xs transition">
+                                        <i class="fa-solid fa-bag-shopping mr-1"></i> ENTREGAR PARA LLEVAR
+                                     </button>`; // Marca entrega inmediata sin afectar mesas
+                    } else { // Entrega en mesa manteniendo la mesa ocupada hasta que los comensales se retiren
+                        actionBtn = `<button type="button" onclick="manageDineIn(${order.order_id}, ${order.table_number})" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-black py-2.5 rounded-lg text-xs transition shadow-sm">
+                                        <i class="fa-solid fa-utensils mr-1"></i> GESTIONAR ENTREGA / MESA
+                                     </button>`; // Solicita confirmación de entrega en mesa
+                    } // Cierra bifurcación de botón
+
+                    readyContainer.innerHTML += `
+                        <div class="bg-white rounded-xl shadow-sm border-2 border-emerald-400 p-4 relative">
+                            <span class="absolute top-4 right-4 bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full">Listo</span>
+                            <h4 class="font-black text-lg text-slate-800 mb-1">Comanda #${order.ticket_number}</h4>
+                            <p class="text-xs font-bold text-brand-red mb-3">${order.takeaway ? 'ENTREGAR PARA LLEVAR' : 'LLEVAR A MESA ' + order.table_number}</p>
+                            <p class="text-[11px] text-slate-600 font-bold mb-1">Cliente: <span class="text-slate-800">${order.customer_name}</span></p>
+                            <p class="text-[11px] text-slate-600 mb-4 line-clamp-2"><span class="font-bold">Contenido:</span> ${itemsText}</p>
+                            ${actionBtn}
+                        </div>
+                    `; // Inserta tarjeta de orden lista
+                }); // Cierra iteración de listos
+            } // Cierra rama de listos
+
+            const ordersPending = {}; // Diccionario para agrupar ítems aún en preparación
+            if(pendientes) pendientes.forEach(item => { if(!ordersPending[item.order_id]) ordersPending[item.order_id] = { ...item, items: [] }; ordersPending[item.order_id].items.push(item); }); // Consolida renglones por comanda
+
+            if(Object.keys(ordersPending).length === 0) { // Informa cuando cocina no tiene órdenes activas
+                pendingContainer.innerHTML = `<div class="col-span-3 text-center py-6 text-slate-400 text-sm border-t border-dashed">No hay órdenes en proceso en cocina.</div>`; // Mensaje vacío
+            } else { // Renderiza tarjetas informativas de seguimiento en cocina
+                Object.values(ordersPending).forEach(order => { // Itera comandas en preparación
+                    let itemsText = order.items.map(i => `${i.quantity}x ${i.recipe_name}`).join(', '); // Resume contenido
+                    pendingContainer.innerHTML += `
+                        <div class="bg-white rounded-xl shadow-sm border border-amber-300 p-4 relative opacity-80">
+                            <span class="absolute top-4 right-4 bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">Cocinando...</span>
+                            <h4 class="font-black text-lg text-slate-700 mb-1">Comanda #${order.ticket_number}</h4>
+                            <p class="text-xs font-bold text-slate-500 mb-3">${order.takeaway ? 'PARA LLEVAR' : 'MESA ' + order.table_number}</p>
+                            <p class="text-[11px] text-slate-500 font-bold mb-1">Cliente: <span class="text-slate-700">${order.customer_name}</span></p>
+                            <p class="text-[11px] text-slate-500 line-clamp-2"><span class="font-bold">Contenido:</span> ${itemsText}</p>
+                        </div>
+                    `; // Inserta tarjeta de seguimiento
+                }); // Cierra iteración de pendientes
+            } // Cierra rama de pendientes
+        } // Cierra renderizado de recepción
+
+        function manageDineIn(orderId, tableNum) { // Confirma la entrega física del pedido en mesa sin liberarla prematuramente
+            Swal.fire({ // Diálogo de confirmación operativa
+                title: `Mesa ${tableNum}`, // Identifica destino
+                text: '¿Confirmar entrega del pedido en la mesa?', // Pregunta de validación
+                icon: 'question', // Icono de consulta
+                showCancelButton: true, // Permite cancelar
+                confirmButtonText: '<i class="fa-solid fa-utensils"></i> Solo Entregar', // Confirma entrega manteniendo ocupación
+                cancelButtonText: 'Cancelar', // Cancela acción
+                confirmButtonColor: '#3b82f6' // Azul informativo
+            }).then((result) => { // Procesa entrega al confirmar
+                if (result.isConfirmed) { // Verifica confirmación
+                    processDelivery(orderId, false); // Marca entregada sin liberar la mesa
+                } // Cierra validación
+            }); // Cierra promesa
+        } // Cierra gestión de entrega en mesa
+
+        async function processDelivery(orderId, liberarMesa) { // Notifica al backend la entrega completa de la comanda y refresca la vista
+            try { // Maneja posibles errores de red
+                await fetch(`/cocina/deliver-all/${orderId}`, { // Invoca endpoint de despacho
+                    method: 'POST', // Usa POST para mutar estado
+                    headers: { 'Content-Type': 'application/json' }, // Define cuerpo JSON
+                    body: JSON.stringify({ liberar_mesa: liberarMesa }) // Indica si debe liberarse o conservarse ocupada la mesa
+                }); // Cierra petición
+                
+                await fetchReception(); // Sincroniza inmediatamente tarjetas y plano de mesas
+                showAlert4s({ // Muestra confirmación discreta tipo toast con cierre en 4s
+                    toast: true, // Evita interrumpir el flujo con modal central
+                    position: 'top-end', // Ubica en esquina superior derecha
+                    icon: 'success', // Icono de éxito
+                    title: 'Entregado', // Mensaje breve
+                    showConfirmButton: false // Se cierra automáticamente
+                }); // Cierra notificación
+            } catch (err) { // Captura fallos de conexión
+                console.error(err); // Registra detalle técnico en consola
+            } // Cierra bloque try-catch
+        } // Cierra procesamiento de entrega
+
+        async function executeFreeTable(tableNumber) { // Libera manualmente una mesa tras verificar limpieza y sincroniza el plano
+            const table = currentTables.find(t => Number(t.number) === Number(tableNumber)); // Revalida estado local antes de llamar API
+            if (table && getTableStatus(table) === 'libre') { // Previene duplicidad si otro usuario la liberó segundos antes
+                showAlert4s({ // Avisa cierre en 4s
+                    icon: 'info', // Icono informativo
+                    title: 'Mesa Liberada', // Título
+                    text: `La mesa M-${tableNumber} ya está liberada.`, // Texto
+                    showConfirmButton: false // Sin botón
+                }); // Cierra alerta
+                return; // Detiene ejecución
+            } // Cierra validación preventiva
+
+            try { // Ejecuta petición controlada al servidor
+                const res = await fetch('/cocina/api/liberar-mesa-manual', { // Llama endpoint de liberación manual
+                    method: 'POST', // Método POST
+                    headers: {'Content-Type': 'application/json'}, // Cabecera JSON
+                    body: JSON.stringify({ table_number: tableNumber }) // Envía número de mesa a liberar
+                }); // Cierra fetch
+                const data = await res.json().catch(() => ({})); // Parsea respuesta tolerando cuerpos vacíos
+
+                if (res.ok) { // Procesa respuesta exitosa
+                    await fetchReception(); // Refresca plano y pedidos
+                    if (data.alreadyFree) { // Informa si ya había sido liberada concurrentemente
+                        showAlert4s({
+                            icon: 'info',
+                            title: 'Mesa Liberada',
+                            text: `La mesa M-${tableNumber} ya está liberada.`,
+                            showConfirmButton: false
+                        });
+                    } else { // Confirma liberación exitosa
+                        showAlert4s({
+                            icon: 'success',
+                            title: '¡Mesa Libre!',
+                            text: `La mesa M-${tableNumber} ahora está limpia y disponible.`,
+                            showConfirmButton: false
+                        });
+                    } // Cierra bifurcación de mensaje
+                } else { // Notifica rechazo del servidor
+                    showAlert4s({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.error || 'No se pudo liberar la mesa.',
+                        showConfirmButton: false
+                    });
+                } // Cierra validación res.ok
+            } catch(e) { // Notifica pérdida de conectividad
+                showAlert4s({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Hubo un problema de conexión.',
+                    showConfirmButton: false
+                });
+            } // Cierra manejo de error
+        } // Cierra liberación manual de mesa
+        
+        renderTablesMap(currentTables); // Pinta el plano inicial de inmediato con los datos embebidos por EJS
+        fetchReception(); setInterval(fetchReception, 5000); // Sincroniza datos en vivo al iniciar y cada 5 segundos
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

@@ -1,0 +1,346 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con tablas responsivas, Flexbox y Grid -->
+<html lang="es" class="light"> <!-- Define idioma español y tema claro inicial antes de evaluar preferencias guardadas -->
+<head> <!-- Agrupa metadatos, fuentes, iconos y configuración de estilos antes de renderizar -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos en nombres de cajeros y mensajes del sistema -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Garantiza escalado correcto en computadoras y tabletas -->
+    <title>Asignaciones — Snacks & More</title> <!-- Identifica el módulo de rotación de cajas en la pestaña del navegador -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar tarjetas, tablas y modo oscuro sin compilación previa -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa grosores tipográficos para diferenciar encabezados, fechas y montos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para calendarios, rotación de turnos y estados -->
+    <script> // Configura tokens corporativos y restaura el tema elegido antes del primer pintado para evitar destellos
+        tailwind.config = { // Extiende configuración base de Tailwind
+            darkMode: 'class', // Controla modo oscuro mediante clase explícita en <html>
+            theme: { extend: { colors: { brand: { blue: '#2563eb', dark: '#0f172a', card: '#1e293b' } }, fontFamily: { sans: ['Poppins', 'sans-serif'] } } } // Estandariza colores y fuente
+        } // Cierra configuración Tailwind
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Evalúa preferencia guardada o del sistema operativo
+            document.documentElement.classList.add('dark'); // Activa modo oscuro inmediatamente
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura ausencia de clase dark
+        } // Cierra evaluación inicial de tema
+    </script> <!-- Cierra script de configuración -->
+</head> <!-- Cierra cabecera -->
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen"> <!-- Estructura el lienzo principal con transición suave entre temas -->
+
+    <% // Prepara listas filtradas de cajeros elegibles y orden estricto de cajas antes de construir la interfaz
+        // Filtrar exclusivamente a los empleados con etiqueta "Rota Caja" (puede_rolar_caja = 1)
+        const cajerosRotativos = users.filter(u => // Excluye puestos fijos (cocina, recepción, finanzas, admin) para evitar asignaciones erróneas
+            Number(u.puede_rolar_caja) === 1 || // Evalúa bandera numérica desde MySQL
+            u.puede_rolar_caja === true || // Evalúa bandera booleana
+            (u.puede_rolar_caja && u.puede_rolar_caja[0] === 1) // Evalúa tipo Buffer BIT(1) de MySQL
+        ); // Cierra filtro de personal rotativo
+
+        // Ordenar las 3 cajas: Caja Snacks, Caja Eventos y Caja Brincolines
+        const ordenCajas = ['Caja Snacks', 'Caja Eventos', 'Caja Brincolines']; // Establece orden operativo estándar de las cajas del negocio
+        const cajasOrdenadas = ordenCajas // Mapea cada nombre esperado contra los registros reales de base de datos
+            .map(nombre => registers.find(r => r.name.trim().toLowerCase() === nombre.toLowerCase())) // Busca coincidencia insensible a mayúsculas
+            .filter(Boolean); // Descarta posibles nulos si alguna caja fue renombrada
+        const listaCajas = cajasOrdenadas.length === 3 ? cajasOrdenadas : registers.slice(0, 3); // Usa el orden estricto si existen las 3 o toma las primeras 3 como respaldo
+    %> <!-- Cierra bloque de preparación de datos -->
+
+    <!-- NAVBAR -->
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm"> <!-- Mantiene visible la barra superior al desplazarse -->
+        <div class="flex items-center gap-4"> <!-- Agrupa logotipo y título del módulo -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Provee fondo blanco para preservar colores originales del logotipo -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Identidad visual de marca -->
+            </div> <!-- Cierra contenedor de logo -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4 hidden md:block"> <!-- Separa marca del título en pantallas medianas o mayores -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">ASIGNACIÓN DE CAJAS</h1> <!-- Identifica el módulo -->
+                <p class="text-[13px] text-slate-400 uppercase tracking-wider">Asignación 1 a 1 entre Caja Snacks, Eventos y Brincolines.</p> <!-- Resume la regla operativa de exclusividad -->
+            </div> <!-- Cierra bloque de título -->
+        </div> <!-- Cierra grupo izquierdo -->
+        <div class="flex items-center gap-3"> <!-- Agrupa usuario activo, tema y retorno a usuarios -->
+            <span class="bg-brand-blue/10 text-brand-blue border border-brand-blue/20 px-4 py-2 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Muestra únicamente el nombre del usuario autenticado -->
+                <i class="fa-solid fa-user-shield mr-2 text-lg"></i> <%= user.name %> <!-- Renderiza nombre sin exponer el rol -->
+            </span> <!-- Cierra insignia de usuario -->
+
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition"> <!-- Alterna entre modo claro y oscuro -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Icono dinámico del tema -->
+            </button> <!-- Cierra botón de tema -->
+            <a href="/admin/users" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition flex items-center"> <!-- Regresa al directorio de personal -->
+                <i class="fa-solid fa-arrow-left mr-2"></i> Volver a Usuarios <!-- Etiqueta de retorno -->
+            </a> <!-- Cierra enlace -->
+        </div> <!-- Cierra grupo derecho -->
+    </nav> <!-- Cierra barra superior -->
+
+    <main class="max-w-6xl mx-auto px-6 py-8"> <!-- Centra y limita el ancho del contenido principal -->
+        
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6"> <!-- Tarjeta superior de selección de fecha y vigencia -->
+            <h2 class="text-2xl font-black text-slate-800 dark:text-white flex items-center"> <!-- Encabezado principal -->
+                <i class="fa-solid fa-calendar-check text-brand-blue mr-3"></i> Asignaciones de Cajeros <!-- Icono calendario -->
+            </h2> <!-- Cierra título -->
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1"> <!-- Lista dinámicamente qué empleados están habilitados para rolar caja -->
+                Solo participan los empleados con etiqueta <b>Rota Caja</b><% if (cajerosRotativos.length > 0) { %> (<b class="text-slate-700 dark:text-slate-300"><%= cajerosRotativos.map(u => u.name).join(', ') %></b>)<% } %>. Los puestos fijos (Recepción, Cocina, Finanzas y Admin) no requieren asignación. <!-- Aclara alcance de rotación -->
+            </p> <!-- Cierra descripción -->
+            
+            <form action="/admin/assignments" method="GET" class="flex flex-col md:flex-row items-end gap-4 mt-6 bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700"> <!-- Consulta asignaciones vigentes para una fecha y duración elegidas -->
+                <div class="flex-1 w-full"> <!-- Selector de fecha de inicio -->
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Día de trabajo (Fecha Inicio)</label> <!-- Etiqueta -->
+                    <input type="date" name="date" id="work_date_picker" value="<%= currentDate %>" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-slate-800 dark:text-white font-mono focus:outline-none focus:border-brand-blue"> <!-- Precarga fecha activa -->
+                </div> <!-- Cierra campo fecha -->
+                <div class="flex-1 w-full"> <!-- Selector de duración de vigencia -->
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Vigencia de la Asignación</label> <!-- Etiqueta -->
+                    <select name="validity_days" id="global_validity" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm font-semibold focus:outline-none focus:border-brand-blue cursor-pointer"> <!-- Permite programar turnos diarios, semanales, quincenales o mensuales -->
+                        <option value="1" <%= String(typeof validityDays !== 'undefined' ? validityDays : '') === '1' ? 'selected' : '' %>>Sólo este día (1 día)</option> <!-- Turno único -->
+                        <option value="7" <%= typeof validityDays === 'undefined' || String(validityDays) === '7' ? 'selected' : '' %>>1 Semana completa (7 días)</option> <!-- Ciclo semanal por defecto -->
+                        <option value="15" <%= String(typeof validityDays !== 'undefined' ? validityDays : '') === '15' ? 'selected' : '' %>>Quincenal (15 días)</option> <!-- Ciclo quincenal -->
+                        <option value="30" <%= String(typeof validityDays !== 'undefined' ? validityDays : '') === '30' ? 'selected' : '' %>>Mensual (30 días)</option> <!-- Ciclo mensual -->
+                    </select> <!-- Cierra selector de vigencia -->
+                </div> <!-- Cierra campo vigencia -->
+                <button type="submit" class="bg-brand-blue text-white font-bold px-8 py-2.5 rounded-lg hover:bg-blue-700 transition w-full md:w-auto flex items-center justify-center shadow-md"> <!-- Recarga vista con la fecha solicitada -->
+                    <i class="fa-solid fa-calendar-day mr-2"></i> Ver Fecha <!-- Etiqueta de botón -->
+                </button> <!-- Cierra botón submit -->
+            </form> <!-- Cierra formulario de consulta -->
+
+            <div class="mt-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 text-sm text-blue-700 dark:text-blue-300 flex items-center"> <!-- Muestra vista previa calculada en tiempo real del rango exacto de fechas -->
+                <i class="fa-solid fa-circle-info mr-2 text-lg"></i> <!-- Icono informativo -->
+                Las asignaciones guardadas se mantendrán vigentes desde el <b class="mx-1 font-mono" id="preview_start_date"><%= currentDate %></b> hasta el <b class="mx-1 font-mono" id="preview_valid_until"><%= currentDate %></b> <!-- Rango dinámico -->
+            </div> <!-- Cierra banner informativo -->
+        </div> <!-- Cierra tarjeta de filtros -->
+
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700"> <!-- Tarjeta principal con matriz de asignación por cajero -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700"> <!-- Cabecera con contador de personal activo -->
+                <h3 class="font-black text-lg text-slate-800 dark:text-white flex items-center"> <!-- Título -->
+                    <i class="fa-solid fa-users text-brand-blue mr-2"></i> Cajeros con "Rota Caja" (<%= currentDate %>) <!-- Fecha consultada -->
+                </h3> <!-- Cierra título -->
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"> <!-- Recuerda restricción 1 a 1 -->
+                    Relación exacta: 1 cajero por caja (<%= cajerosRotativos.length %> activos) <!-- Contador -->
+                </span> <!-- Cierra insignia -->
+            </div> <!-- Cierra cabecera -->
+            
+            <% if (typeof estado !== 'undefined' && estado) { %> <!-- Muestra resultado tras guardar asignaciones con cierre automático a los 4 segundos -->
+                <div id="status-alert" class="mb-4 transition-opacity duration-500 <%= estado === 'duplicado' || estado === 'error' ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20' : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' %> border p-3 rounded-lg text-sm font-bold flex items-center"> <!-- Banner verde o rojo según resultado -->
+                    <i class="fa-solid <%= estado === 'duplicado' || estado === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-check' %> mr-2"></i> <!-- Icono acorde -->
+                    <% if (estado === 'duplicado') { %>Error: No se puede asignar la misma caja a dos empleados.<% } else if (estado === 'error') { %>Ocurrió un error al guardar las asignaciones.<% } else { %>Asignaciones guardadas correctamente por el periodo seleccionado.<% } %> <!-- Mensaje descriptivo -->
+                </div> <!-- Cierra alerta de estado -->
+            <% } %> <!-- Cierra condición de estado -->
+
+            <!-- Aviso dinámico cuando se reacomoda una caja duplicada -->
+            <div id="swap-toast" class="hidden mb-4 transition-opacity duration-500 bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30 p-3 rounded-lg text-xs font-bold flex items-center justify-between"> <!-- Informa durante 4 segundos cuando el sistema intercambia automáticamente cajas para evitar colisiones -->
+                <span id="swap-toast-text"></span> <!-- Texto dinámico del intercambio -->
+                <span class="text-[11px] uppercase tracking-wider opacity-75">Haz clic en "Guardar Todas las Asignaciones" para confirmar</span> <!-- Recordatorio de guardado -->
+            </div> <!-- Cierra aviso de intercambio -->
+
+            <% if (cajerosRotativos.length === 0) { %> <!-- Guía al administrador si aún no hay personal marcado para rotación -->
+                <p class="text-slate-500 text-sm">No hay usuarios con la etiqueta "Rota Caja" activa. Activa "¿Participa en rotación de cajas?" en Gestión de Usuarios.</p> <!-- Mensaje instructivo -->
+            <% } else { %> <!-- Renderiza tabla de asignación por lotes cuando hay cajeros disponibles -->
+                <form action="/admin/assignments/batch" method="POST" id="batchAssignmentsForm"> <!-- Envía todas las asignaciones juntas en una sola transacción -->
+                    <input type="hidden" name="fecha_inicio" id="input_fecha_inicio" value="<%= currentDate %>"> <!-- Fecha de inicio sincronizada desde el selector superior -->
+                    <input type="hidden" name="fecha_fin" id="input_fecha_fin" value="<%= currentDate %>"> <!-- Fecha final calculada según vigencia -->
+                    <input type="hidden" name="validity_days" id="input_validity_days" value="<%= typeof validityDays !== 'undefined' ? validityDays : '7' %>"> <!-- Días de vigencia seleccionados -->
+
+                    <div class="overflow-x-auto"> <!-- Garantiza desplazamiento horizontal en pantallas estrechas -->
+                        <table class="w-full text-left text-sm"> <!-- Matriz de cajeros, cajas y fondos iniciales -->
+                            <thead class="text-[10px] uppercase text-slate-400 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700"> <!-- Encabezados -->
+                                <tr> <!-- Fila de títulos -->
+                                    <th class="px-4 py-3 font-bold">Empleado / Rol Base</th> <!-- Identidad del trabajador -->
+                                    <th class="px-4 py-3 font-bold text-center">Caja Asignada</th> <!-- Punto de cobro asignado -->
+                                    <th class="px-4 py-3 font-bold text-center">Monto Inicial</th> <!-- Fondo de caja para cambio -->
+                                    <th class="px-4 py-3 font-bold text-center">Periodo Vigente</th> <!-- Rango guardado en base de datos -->
+                                </tr> <!-- Cierra fila -->
+                            </thead> <!-- Cierra thead -->
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-700"> <!-- Filas por cada cajero rotativo -->
+                                <% cajerosRotativos.forEach((u, idx) => { // Busca si el empleado ya tiene asignación activa en la fecha consultada
+                                    const assignment = assignments.find(a => Number(a.user_id) === Number(u.id)); // Localiza registro previo
+                                    const selectedReg = assignment ? String(assignment.register_id) : ''; // ID de caja preseleccionada
+                                    const initialAmount = assignment ? assignment.initial_amount : '0.00'; // Fondo inicial guardado o cero por defecto
+                                    const workDate = assignment ? assignment.work_date : null; // Fecha inicio registrada
+                                    const validUntil = assignment ? assignment.valid_until : null; // Fecha fin registrada
+                                %> <!-- Cierra preparación de fila -->
+                                    <tr id="row-user-<%= u.id %>" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors duration-300"> <!-- Permite resaltar visualmente la fila si ocurre un intercambio automático -->
+                                        <td class="px-4 py-4"> <!-- Columna empleado -->
+                                            <div class="flex items-center gap-3"> <!-- Alinea avatar y datos -->
+                                                <div class="w-9 h-9 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center font-black text-sm"> <!-- Avatar con inicial -->
+                                                    <%= u.name.charAt(0).toUpperCase() %> <!-- Primera letra del nombre -->
+                                                </div> <!-- Cierra avatar -->
+                                                <div> <!-- Nombre, etiqueta y rol base -->
+                                                    <div class="flex items-center gap-2"> <!-- Fila superior -->
+                                                        <p class="font-bold text-slate-800 dark:text-white"><%= u.name %></p> <!-- Nombre completo -->
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30"> <!-- Insignia de elegibilidad -->
+                                                            <i class="fa-solid fa-rotate mr-1"></i> Rota Caja <!-- Etiqueta -->
+                                                        </span> <!-- Cierra insignia -->
+                                                    </div> <!-- Cierra fila superior -->
+                                                    <span class="text-[10px] font-bold text-slate-400 uppercase"><%= u.role %></span> <!-- Puesto base del empleado -->
+                                                </div> <!-- Cierra datos -->
+                                            </div> <!-- Cierra grupo -->
+                                            <input type="hidden" name="assignments[<%= idx %>][user_id]" value="<%= u.id %>"> <!-- Vincula el índice del arreglo enviado con el ID del empleado -->
+                                        </td> <!-- Cierra celda empleado -->
+
+                                        <td class="px-4 py-4 text-center"> <!-- Columna selector de caja -->
+                                            <select 
+                                                name="assignments[<%= idx %>][register_id]" 
+                                                data-user-id="<%= u.id %>"
+                                                data-user-name="<%= u.name %>"
+                                                required
+                                                class="register-select bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm font-semibold focus:outline-none focus:border-brand-blue cursor-pointer w-48 mx-auto"> <!-- Selector vigilado por JS para intercambiar cajas automáticamente y evitar duplicados -->
+                                                <option value="">Selecciona caja...</option> <!-- Opción vacía obligatoria -->
+                                                <% listaCajas.forEach(r => { %> <!-- Lista las 3 cajas operativas -->
+                                                    <option value="<%= r.id %>" <%= selectedReg === String(r.id) ? 'selected' : '' %>><%= r.name %></option> <!-- Marca seleccionada si ya estaba asignada -->
+                                                <% }) %> <!-- Cierra iteración de cajas -->
+                                            </select> <!-- Cierra selector -->
+                                        </td> <!-- Cierra celda caja -->
+
+                                        <td class="px-4 py-4 text-center"> <!-- Columna fondo inicial de apertura -->
+                                            <div class="relative w-32 mx-auto"> <!-- Contenedor relativo para signo monetario -->
+                                                <span class="absolute left-3 top-2.5 text-slate-400 font-bold">$</span> <!-- Prefijo de pesos -->
+                                                <input type="number" name="assignments[<%= idx %>][initial_amount]" step="0.01" min="0" value="<%= initialAmount %>" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 pl-7 text-sm font-mono focus:outline-none focus:border-brand-blue" placeholder="0.00"> <!-- Permite centavos y bloquea montos negativos -->
+                                            </div> <!-- Cierra contenedor relativo -->
+                                        </td> <!-- Cierra celda monto -->
+
+                                        <td class="px-4 py-4 text-center"> <!-- Columna vigencia actual -->
+                                            <% if (workDate && validUntil) { %> <!-- Muestra rango confirmado si ya existe registro guardado -->
+                                                <span class="inline-flex items-center bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-lg text-xs font-bold font-mono"> <!-- Etiqueta verde de vigencia -->
+                                                    <i class="fa-regular fa-calendar-check mr-1.5"></i> <%= workDate %> al <%= validUntil %> <!-- Fechas inicio y fin -->
+                                                </span> <!-- Cierra etiqueta -->
+                                            <% } else { %> <!-- Indica estado pendiente cuando el empleado aún no tiene turno guardado -->
+                                                <span class="row-preview-range inline-flex items-center bg-slate-100 text-slate-500 dark:bg-slate-700/60 dark:text-slate-300 border border-slate-200 dark:border-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold font-mono"> <!-- Etiqueta neutra -->
+                                                    Sin asignar aún <!-- Texto informativo -->
+                                                </span> <!-- Cierra etiqueta -->
+                                            <% } %> <!-- Cierra bifurcación de vigencia -->
+                                        </td> <!-- Cierra celda periodo -->
+                                    </tr> <!-- Cierra fila de cajero -->
+                                <% }) %> <!-- Finaliza iteración de cajeros -->
+                            </tbody> <!-- Cierra tbody -->
+                        </table> <!-- Cierra tabla -->
+                    </div> <!-- Cierra contenedor responsivo -->
+
+                    <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end"> <!-- Pie con botón de guardado masivo -->
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-blue text-white font-bold text-sm hover:bg-blue-700 transition shadow-md flex items-center justify-center"> <!-- Guarda todas las filas simultáneamente -->
+                            <i class="fa-solid fa-floppy-disk mr-2"></i> Guardar Todas las Asignaciones <!-- Etiqueta del botón -->
+                        </button> <!-- Cierra botón -->
+                    </div> <!-- Cierra pie de formulario -->
+                </form> <!-- Cierra formulario batch -->
+            <% } %> <!-- Cierra validación de lista vacía -->
+        </div> <!-- Cierra tarjeta principal -->
+    </main> <!-- Cierra contenido principal -->
+
+    <script> // Lógica de alertas temporales de 4s, tema oscuro, cálculo de fechas e intercambio anti-duplicados
+        // Ocultar mensaje de aviso/error después de 4 segundos y limpiar parámetro de URL
+        const statusAlert = document.getElementById('status-alert'); // Localiza alerta de resultado si existe
+        if (statusAlert) { // Ejecuta temporizador cuando hay alerta visible
+            setTimeout(() => { // Desvanece tras 4 segundos exactos
+                statusAlert.style.opacity = '0'; // Suaviza transición de salida
+                setTimeout(() => statusAlert.remove(), 500); // Elimina elemento del DOM
+            }, 4000); // Duración de 4000 ms
+        } // Cierra temporizador
+
+        const currentUrl = new URL(window.location.href); // Analiza URL actual
+        if (currentUrl.searchParams.has('estado')) { // Limpia parámetro ?estado= para evitar que reaparezca al recargar manualmente
+            currentUrl.searchParams.delete('estado'); // Remueve parámetro temporal
+            window.history.replaceState({}, document.title, currentUrl.pathname + currentUrl.search); // Actualiza barra de direcciones sin recargar
+        } // Cierra limpieza de URL
+
+        // 1. Toggle Tema
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón alternador de tema
+        const themeIcon = document.getElementById('theme-icon'); // Icono indicador
+        if (document.documentElement.classList.contains('dark')) { // Sincroniza icono si cargó en modo oscuro
+            themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia luna por sol
+            themeIcon.classList.add('text-yellow-400'); // Colorea sol en amarillo
+        } // Cierra sincronización inicial
+        themeToggleBtn.addEventListener('click', () => { // Guarda preferencia visual en localStorage al hacer clic
+            document.documentElement.classList.toggle('dark'); // Invierte clase dark en raíz
+            if (document.documentElement.classList.contains('dark')) { // Rama modo oscuro
+                localStorage.setItem('theme', 'dark'); // Persiste modo oscuro
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Muestra sol
+                themeIcon.classList.add('text-yellow-400'); // Aplica amarillo
+            } else { // Rama modo claro
+                localStorage.setItem('theme', 'light'); // Persiste modo claro
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Muestra luna
+                themeIcon.classList.remove('text-yellow-400'); // Retira amarillo
+            } // Cierra alternancia
+        }); // Cierra listener de tema
+
+        // 2. Cálculo de fecha_inicio y fecha_fin según vigencia (1, 7, 15, 30 días)
+        const workDatePicker = document.getElementById('work_date_picker'); // Input de fecha inicial
+        const globalValidity = document.getElementById('global_validity'); // Selector de días de vigencia
+        const previewStartSpan = document.getElementById('preview_start_date'); // Texto de vista previa inicio
+        const previewSpan = document.getElementById('preview_valid_until'); // Texto de vista previa fin
+        const inputFechaInicio = document.getElementById('input_fecha_inicio'); // Campo oculto fecha inicio del formulario batch
+        const inputFechaFin = document.getElementById('input_fecha_fin'); // Campo oculto fecha fin del formulario batch
+        const inputValidityDays = document.getElementById('input_validity_days'); // Campo oculto días de vigencia
+
+        function formatISODate(dateObj) { // Formatea objetos Date a YYYY-MM-DD respetando zona horaria local
+            const y = dateObj.getFullYear(); // Año a 4 dígitos
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0'); // Mes con cero inicial
+            const d = String(dateObj.getDate()).padStart(2, '0'); // Día con cero inicial
+            return `${y}-${m}-${d}`; // Devuelve cadena ISO local
+        } // Cierra formateador de fecha
+
+        function updatePreview() { // Recalcula la fecha final inclusiva y sincroniza los campos ocultos del formulario de guardado
+            const baseDateStr = workDatePicker ? workDatePicker.value : "<%= currentDate %>"; // Obtiene fecha base seleccionada
+            const days = parseInt(globalValidity.value, 10) || 7; // Convierte duración a entero (7 días por defecto)
+            const date = new Date(baseDateStr + 'T00:00:00'); // Fuerza medianoche local para evitar desfases por UTC
+            date.setDate(date.getDate() + (days - 1)); // Suma (días - 1) porque el día inicial cuenta como día 1
+
+            const isoEnd = formatISODate(date); // Obtiene fecha final formateada
+            if (previewStartSpan) previewStartSpan.innerText = baseDateStr; // Actualiza inicio en banner
+            if (previewSpan) previewSpan.innerText = isoEnd; // Actualiza fin en banner
+
+            if (inputFechaInicio) inputFechaInicio.value = baseDateStr; // Sincroniza input oculto de inicio
+            if (inputFechaFin) inputFechaFin.value = isoEnd; // Sincroniza input oculto de fin
+            if (inputValidityDays) inputValidityDays.value = days; // Sincroniza input oculto de vigencia
+        } // Cierra actualización de vista previa
+
+        workDatePicker?.addEventListener('change', updatePreview); // Recalcula al cambiar fecha de inicio
+        globalValidity.addEventListener('change', updatePreview); // Recalcula al cambiar duración
+        updatePreview(); // Inicializa valores al cargar la página
+
+        // 3. Validación anti-duplicados entre selectores
+        const selects = Array.from(document.querySelectorAll('.register-select')); // Obtiene todos los selectores de caja de la tabla
+        const swapToast = document.getElementById('swap-toast'); // Referencia al banner de aviso de intercambio
+        const swapToastText = document.getElementById('swap-toast-text'); // Contenedor de texto del aviso
+        let swapToastTimeout = null; // Identificador del temporizador activo para evitar solapamientos
+
+        selects.forEach(sel => { // Vigila cada selector para garantizar relación 1 a 1 sin colisiones
+            sel.dataset.prevValue = sel.value; // Memoriza la caja que tenía asignada antes del cambio
+
+            sel.addEventListener('change', function () { // Detecta cambio de selección de caja
+                const nuevaCajaId = this.value; // Caja recién elegida
+                const cajaAnteriorId = this.dataset.prevValue; // Caja que deja libre este cajero
+
+                if (nuevaCajaId) { // Verifica si otro cajero ya tenía asignada la caja recién elegida
+                    const otroSelect = selects.find(s => s !== this && s.value === nuevaCajaId); // Busca conflicto
+                    if (otroSelect) { // Intercambia automáticamente las cajas entre ambos cajeros para mantener asignación única
+                        otroSelect.value = cajaAnteriorId || ''; // Transfiere la caja anterior al otro cajero
+                        otroSelect.dataset.prevValue = otroSelect.value; // Actualiza historial del otro selector
+
+                        const cajaTexto = this.options[this.selectedIndex]?.text || ''; // Obtiene nombre legible de la caja
+                        swapToastText.innerHTML = `<i class="fa-solid fa-right-left mr-1.5"></i> Reajuste automático: <b>${this.dataset.userName}</b> tomó <b>${cajaTexto}</b> y se actualizó la caja de <b>${otroSelect.dataset.userName}</b> para evitar duplicados.`; // Construye mensaje explicativo
+                        swapToast.style.opacity = '1'; // Asegura opacidad completa
+                        swapToast.classList.remove('hidden'); // Muestra aviso
+
+                        clearTimeout(swapToastTimeout); // Reinicia temporizador si hubo un intercambio previo reciente
+                        swapToastTimeout = setTimeout(() => { // Oculta aviso tras 4 segundos
+                            swapToast.style.opacity = '0'; // Desvanece suavemente
+                            setTimeout(() => swapToast.classList.add('hidden'), 500); // Oculta del flujo visual
+                        }, 4000); // Duración de 4000 ms
+
+                        resaltarFila(this.dataset.userId); // Destaca visualmente la fila modificada
+                        resaltarFila(otroSelect.dataset.userId); // Destaca visualmente la fila intercambiada
+                    } // Cierra manejo de conflicto
+                } // Cierra validación de nueva caja
+
+                this.dataset.prevValue = this.value; // Actualiza valor previo memorizado
+            }); // Cierra listener change
+        }); // Cierra iteración de selectores
+
+        function resaltarFila(userId) { // Aplica un destello ámbar temporal sobre las filas involucradas en un intercambio
+            const row = document.getElementById(`row-user-${userId}`); // Localiza fila por ID de usuario
+            if (!row) return; // Sale si no existe
+            row.classList.add('bg-amber-50', 'dark:bg-amber-500/10'); // Aplica resaltado
+            setTimeout(() => { // Retira resaltado tras 1.8 segundos
+                row.classList.remove('bg-amber-50', 'dark:bg-amber-500/10'); // Restaura fondo normal
+            }, 1800); // Duración del destello
+        } // Cierra función de resaltado
+
+        document.getElementById('batchAssignmentsForm')?.addEventListener('submit', function (e) { // Valida integridad 1 a 1 como última barrera antes de enviar al servidor
+            updatePreview(); // Asegura que las fechas ocultas estén actualizadas
+            const valores = selects.map(s => s.value).filter(Boolean); // Extrae cajas seleccionadas no vacías
+            const unicos = new Set(valores); // Elimina duplicados para comparar cardinalidad
+            if (valores.length !== selects.length || unicos.size !== valores.length) { // Bloquea envío si falta asignar algún cajero o si existe duplicidad
+                e.preventDefault(); // Detiene envío del formulario
+                alert('Cada cajero debe tener una caja única asignada antes de guardar.'); // Informa al usuario
+            } // Cierra validación final
+        }); // Cierra listener submit
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

@@ -1,0 +1,328 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar soporte moderno de formularios y utilidades CSS -->
+<html lang="es" class="light"> <!-- Define idioma español y tema claro inicial antes de evaluar preferencias del usuario -->
+<head> <!-- Agrupa metadatos, tipografía y configuración visual antes de pintar el formulario -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de recetas e insumos -->
+    <title><%= title %> — Snacks & More</title> <!-- Refleja dinámicamente si se está creando o editando una receta en la pestaña -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar el formulario responsivo sin compilación previa -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa pesos tipográficos necesarios para diferenciar encabezados, etiquetas y badges -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconos visuales para secciones, buscador y alertas -->
+    <script> // Extiende Tailwind con tokens corporativos y restaura el tema elegido antes del primer renderizado
+        tailwind.config = { // Personaliza configuración del framework
+            darkMode: 'class', // Controla modo oscuro mediante clase explícita en <html>
+            theme: { // Define tema corporativo
+                extend: { // Conserva utilidades estándar
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }, // Aplica Poppins en toda la interfaz
+                    colors: { brand: { blue: '#2563eb', dark: '#0f172a', card: '#1e293b' } } // Estandariza colores de marca
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración Tailwind
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Respeta elección almacenada o preferencia del sistema para evitar destellos
+            document.documentElement.classList.add('dark'); // Activa modo oscuro
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura ausencia de clase dark
+        } // Cierra evaluación inicial de tema
+    </script> <!-- Cierra script de configuración -->
+</head> <!-- Cierra cabecera -->
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen"> <!-- Asegura altura mínima completa y transiciones suaves entre modos -->
+
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-3 flex justify-between items-center sticky top-0 z-50 shadow-sm"> <!-- Mantiene visible el acceso de retorno al catálogo mientras se configura una receta larga -->
+        <div class="flex items-center gap-3"> <!-- Agrupa logotipo y descripción del módulo -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Provee fondo blanco para mantener fidelidad visual del logotipo -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Identidad visual del establecimiento -->
+            </div> <!-- Cierra contenedor de logo -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4"> <!-- Separa marca del título operativo -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">CONFIGURACIÓN DE RECETAS</h1> <!-- Indica el alcance administrativo de la vista -->
+                <p class="text-[13px] text-slate-400 uppercase tracking-wider">Catálogo de Recetas, Platillos y Temporadas.</p> <!-- Resume los atributos gestionados -->
+            </div> <!-- Cierra bloque de títulos -->
+        </div> <!-- Cierra bloque izquierdo -->
+        <div class="flex items-center gap-3"> <!-- Controles de navegación -->
+            <a href="/admin/recipes" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition"><i class="fa-solid fa-arrow-left mr-2"></i> Volver al menú</a> <!-- Permite regresar al listado de recetas sin guardar cambios -->
+        </div> <!-- Cierra bloque derecho -->
+    </nav> <!-- Cierra barra superior -->
+
+    <main class="max-w-6xl mx-auto px-6 py-8"> <!-- Centra y limita el ancho del formulario para lectura cómoda -->
+        
+        <!-- CONTENEDOR DE ALERTAS DINÁMICAS -->
+        <div id="alert-container" class="mb-6 hidden"> <!-- Reserva espacio superior para notificaciones de guardado o error con auto-cierre de 4s -->
+            <!-- Se inyecta por JavaScript -->
+        </div> <!-- Cierra contenedor de alertas -->
+
+        <div class="flex justify-between items-center mb-6"> <!-- Encabezado dinámico según operación (Nueva / Editar) -->
+            <h1 class="text-3xl font-black text-slate-800 dark:text-white"><%= title %></h1> <!-- Muestra acción actual -->
+        </div> <!-- Cierra encabezado -->
+
+        <form action="<%= action %>" method="POST"> <!-- Envía datos de la receta e ingredientes seleccionados al endpoint correspondiente -->
+            
+            <!-- SECCIÓN 1: INFORMACIÓN GENERAL -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6"> <!-- Agrupa metadatos comerciales y estructura de precios del platillo -->
+                <h2 class="text-lg font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3 mb-4 flex items-center"> <!-- Título de sección -->
+                    <i class="fa-solid fa-circle-info text-brand-blue mr-2"></i> Información de la Receta <!-- Icono informativo -->
+                </h2> <!-- Cierra título -->
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5"> <!-- Distribuye campos generales en dos columnas equilibradas -->
+                    <div> <!-- Campo nombre -->
+                        <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Nombre de la Receta <span class="text-red-500">*</span></label> <!-- Obligatorio -->
+                        <input type="text" name="name" required value="<%= recipe ? recipe.name : '' %>" placeholder="Ej. Hamburguesa BBQ" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition"> <!-- Precarga nombre si está en modo edición -->
+                    </div> <!-- Cierra campo nombre -->
+                    
+                    <div class="grid grid-cols-2 gap-4"> <!-- Agrupa categoría y precio base -->
+                        <div> <!-- Campo categoría -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Categoría <span class="text-red-500">*</span></label> <!-- Define reglas de precio y botón de guardado habilitado -->
+                            <select name="category" id="categorySelect" required onchange="updateUI()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition cursor-pointer"> <!-- Dispara adaptación dinámica de precios y botones al cambiar -->
+                                <% const categorias = ['hamburguesa','pizza','alitas','bebida','malteada','temporada'] %> <!-- Define familias válidas del menú -->
+                                <% categorias.forEach(c => { %> <!-- Genera opciones manteniendo selección previa en edición -->
+                                    <option value="<%= c %>" <%= recipe && recipe.category === c ? 'selected' : '' %>><%= c.toUpperCase() %></option> <!-- Opción de categoría -->
+                                <% }) %> <!-- Cierra iteración de categorías -->
+                            </select> <!-- Cierra selector -->
+                        </div> <!-- Cierra campo categoría -->
+                        <div id="singlePriceDiv"> <!-- Se oculta automáticamente cuando se selecciona pizza (multi-tamaño) -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Precio Base ($) <span class="text-red-500">*</span></label> <!-- Tarifa única para platillos estándar -->
+                            <input type="number" step="0.01" name="base_price" id="basePrice" value="<%= recipe ? recipe.base_price : '' %>" placeholder="89.50" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition"> <!-- Permite decimales para centavos -->
+                        </div> <!-- Cierra contenedor precio base -->
+                    </div> <!-- Cierra sub-rejilla -->
+
+                    <!-- PRECIOS PIZZA (Ocultos por defecto) -->
+                    <div class="col-span-1 md:col-span-2 grid grid-cols-3 gap-4 hidden" id="pizzaPricesDiv"> <!-- Habilita tarifas diferenciadas por tamaño exclusivamente para pizzas -->
+                        <div> <!-- Tamaño chica -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Precio Chica</label> <!-- Etiqueta -->
+                            <input type="number" step="0.01" name="price_chica" value="<%= recipe && recipe.price_chica ? recipe.price_chica : '' %>" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition"> <!-- Tarifa tamaño chico -->
+                        </div> <!-- Cierra chica -->
+                        <div> <!-- Tamaño mediana -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Precio Mediana</label> <!-- Etiqueta -->
+                            <input type="number" step="0.01" name="price_mediana" value="<%= recipe && recipe.price_mediana ? recipe.price_mediana : '' %>" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition"> <!-- Tarifa tamaño mediano -->
+                        </div> <!-- Cierra mediana -->
+                        <div> <!-- Tamaño familiar -->
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Precio Familiar</label> <!-- Etiqueta -->
+                            <input type="number" step="0.01" name="price_familiar" value="<%= recipe && recipe.price_familiar ? recipe.price_familiar : '' %>" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition"> <!-- Tarifa tamaño familiar -->
+                        </div> <!-- Cierra familiar -->
+                    </div> <!-- Cierra bloque precios pizza -->
+
+                    <div> <!-- Campo temporada -->
+                        <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">Disponibilidad / Temporada</label> <!-- Controla cuándo aparece el platillo en el menú activo -->
+                        <select name="season" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition cursor-pointer"> <!-- Selector de vigencia estacional -->
+                            <% const temporadas = [{v:'todo_año', t:'Todo el Año (Menú Permanente)'}, {v:'dia_muertos', t:'Edición Especial - Día de Muertos'}, {v:'navidad', t:'Edición Especial - Navidad'}] %> <!-- Catálogo de vigencias -->
+                            <% temporadas.forEach(s => { %> <!-- Renderiza opciones marcando la vigente -->
+                                <option value="<%= s.v %>" <%= recipe && recipe.season === s.v ? 'selected' : '' %>><%= s.t %></option> <!-- Opción de temporada -->
+                            <% }) %> <!-- Cierra iteración -->
+                        </select> <!-- Cierra selector -->
+                    </div> <!-- Cierra campo temporada -->
+
+                    <div> <!-- Campo imagen -->
+                        <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">URL de Imagen de Referencia</label> <!-- Provee fotografía visual para identificar rápido el platillo en caja y eventos -->
+                        <input type="url" name="image_url" value="<%= recipe ? recipe.image : '' %>" placeholder="https://images.unsplash.com/photo-..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue outline-none transition"> <!-- Valida formato de enlace web -->
+                    </div> <!-- Cierra campo imagen -->
+                </div> <!-- Cierra rejilla general -->
+            </div> <!-- Cierra sección 1 -->
+
+            <!-- INGREDIENTES -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700"> <!-- Permite asociar insumos fijos, movibles y extras a la receta -->
+                
+                <!-- HEADER INGREDIENTES CON BUSCADOR -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 dark:border-slate-700 pb-4 mb-5 gap-4"> <!-- Alinea título, filtro instantáneo y contador -->
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white flex items-center whitespace-nowrap"> <!-- Título de sección -->
+                        <i class="fa-solid fa-layer-group text-brand-blue mr-2"></i> Ingredientes de la Receta <!-- Icono de capas -->
+                    </h2> <!-- Cierra título -->
+                    
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto"> <!-- Agrupa buscador y contador -->
+                        <!-- Buscador -->
+                        <div class="relative w-full sm:w-64"> <!-- Contenedor relativo para lupa -->
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm"></i> <!-- Icono lupa -->
+                            <input type="text" id="ingredientSearch" placeholder="Buscar ingrediente..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-brand-blue outline-none transition placeholder-slate-400"> <!-- Filtra insumos sin acentos ni recarga -->
+                        </div> <!-- Cierra buscador -->
+                        <!-- Contador -->
+                        <span id="selectedCount" class="bg-blue-50 text-brand-blue text-xs font-bold px-4 py-2.5 rounded-lg text-center whitespace-nowrap border border-blue-100 dark:border-transparent">0 Seleccionados</span> <!-- Retroalimenta cuántos insumos lleva asignados la receta -->
+                    </div> <!-- Cierra controles derechos -->
+                </div> <!-- Cierra cabecera de ingredientes -->
+
+                <%
+                    const selectedSet = new Set((recipeIngredients || []).map(x => x.ingredient_id)) // Usa Set para búsqueda O(1) al marcar ingredientes ya asignados en edición
+                    const grupos = ['hamburguesa','pizza','alitas','bebida','malteada','temporada'] // Ordena visualmente los bloques de insumos por categoría
+                %> <!-- Cierra preparación de colecciones -->
+
+                <div class="space-y-8" id="ingredientsContainer"> <!-- Contenedor de grupos por categoría -->
+                    <% grupos.forEach(g => { // Construye un bloque independiente por cada categoría que tenga insumos
+                         const lista = ingredients.filter(i => (i.category || 'general') === g) // Filtra insumos pertenecientes al grupo actual
+                         if (!lista.length) return; // Omite grupos sin elementos para no saturar la pantalla
+                    %> <!-- Cierra apertura de ciclo -->
+                        <!-- Grupo de Categoría -->
+                        <div class="category-block border border-slate-100 dark:border-slate-700 rounded-xl p-4 transition-all"> <!-- Agrupa checkboxes y botón de guardado correspondiente a esa categoría -->
+                            <h3 class="text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-widest mb-3 flex items-center"> <!-- Encabezado del bloque -->
+                                <i class="fa-solid fa-caret-right text-brand-blue mr-2"></i> Ingredientes de <%= g %> <!-- Nombre del grupo -->
+                            </h3> <!-- Cierra encabezado -->
+                            
+                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"> <!-- Cuadrícula compacta para seleccionar múltiples insumos cómodamente -->
+                                <% lista.forEach(ing => { %> <!-- Renderiza cada insumo como tarjeta seleccionable -->
+                                    <label class="cursor-pointer ingredient-item" data-name="<%= ing.name.toLowerCase() %>"> <!-- Indexa nombre en minúsculas para filtrado instantáneo -->
+                                        <input type="checkbox" name="ingredients_selected" value="<%= ing.id %>" class="peer sr-only ingredient-checkbox" <%= selectedSet.has(ing.id) ? 'checked' : '' %>> <!-- Oculta checkbox nativo manteniendo accesibilidad y estado peer -->
+                                        <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 flex items-center justify-between peer-checked:border-brand-blue peer-checked:bg-blue-50 transition h-full"> <!-- Resalta visualmente la tarjeta cuando está marcada -->
+                                            <span class="text-xs font-bold text-slate-700 dark:text-slate-300 line-clamp-2"><%= ing.name %></span> <!-- Nombre del insumo -->
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ml-2 whitespace-nowrap <%= ing.type === 'extra' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600' %>"><%= ing.type %></span> <!-- Indica si es fijo, movible o extra -->
+                                        </div> <!-- Cierra tarjeta visual -->
+                                    </label> <!-- Cierra etiqueta clicable -->
+                                <% }) %> <!-- Finaliza ciclo de insumos -->
+                            </div> <!-- Cierra cuadrícula de insumos -->
+                            
+                            <!-- BOTONES POR CATEGORÍA -->
+                            <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-700"> <!-- Permite guardar directamente desde el bloque de la categoría activa -->
+                                <a href="/admin/recipes" class="px-4 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-bold hover:bg-slate-50 transition">Cancelar</a> <!-- Descarta edición -->
+                                <button type="submit" name="submit_category" value="<%= g %>" class="category-save-btn px-5 py-1.5 rounded-lg text-xs font-bold transition shadow-sm" data-cat="<%= g %>"> <!-- Se habilita únicamente si coincide con la categoría elegida arriba -->
+                                    Guardar <%= g %> <!-- Etiqueta dinámica -->
+                                </button> <!-- Cierra botón guardar -->
+                            </div> <!-- Cierra barra de acciones del bloque -->
+                        </div> <!-- Cierra bloque de categoría -->
+                    <% }) %> <!-- Finaliza ciclo de grupos -->
+                </div> <!-- Cierra contenedor de ingredientes -->
+            </div> <!-- Cierra sección 2 -->
+        </form> <!-- Cierra formulario principal -->
+    </main> <!-- Cierra contenido principal -->
+
+    <script> // Sincroniza campos de precio, botones permitidos, alertas de 4s y búsqueda de ingredientes
+        // Funciones UI Generales
+        function updateUI() { // Adapta estructura de precios y bloquea botones de categorías que no corresponden al platillo
+            const cat = document.getElementById('categorySelect').value; // Lee categoría seleccionada
+            const singlePrice = document.getElementById('singlePriceDiv'); // Contenedor precio único
+            const pizzaPrices = document.getElementById('pizzaPricesDiv'); // Contenedor precios por tamaño
+            const basePriceInput = document.getElementById('basePrice'); // Input de precio base
+
+            if (cat === 'pizza') { // Alterna a esquema multi-tamaño cuando el platillo es pizza
+                singlePrice.classList.add('hidden'); // Oculta precio único
+                pizzaPrices.classList.remove('hidden'); // Muestra chica/mediana/familiar
+                basePriceInput.required = false; // Evita bloqueo de validación HTML sobre campo oculto
+            } else { // Mantiene precio único para el resto de categorías
+                singlePrice.classList.remove('hidden'); // Muestra precio base
+                pizzaPrices.classList.add('hidden'); // Oculta tamaños de pizza
+                basePriceInput.required = true; // Exige precio base obligatorio
+            } // Cierra bifurcación de precios
+
+            document.querySelectorAll('.category-save-btn').forEach(btn => { // Evita guardar una receta bajo la categoría equivocada
+                if (btn.dataset.cat === cat) { // Habilita solo el botón coincidente
+                    btn.disabled = false; // Permite envío
+                    btn.classList.remove('bg-slate-300', 'text-slate-500', 'cursor-not-allowed'); // Retira estilo bloqueado
+                    btn.classList.add('bg-brand-blue', 'text-white', 'hover:bg-blue-700'); // Aplica estilo activo
+                    btn.innerText = 'Guardar ' + cat.toUpperCase(); // Confirma categoría a guardar
+                } else { // Bloquea botones de otras categorías
+                    btn.disabled = true; // Impide clic accidental
+                    btn.classList.remove('bg-brand-blue', 'text-white', 'hover:bg-blue-700'); // Retira estilo activo
+                    btn.classList.add('bg-slate-300', 'text-slate-500', 'cursor-not-allowed'); // Indica visualmente bloqueo
+                    btn.innerText = 'Bloqueado'; // Etiqueta clara
+                } // Cierra validación por botón
+            }); // Cierra iteración de botones
+        } // Cierra actualización de interfaz
+        
+        document.addEventListener('DOMContentLoaded', () => { // Inicializa estado visual, alertas temporales, contadores y buscador al cargar
+            updateUI(); // Sincroniza precios y botones con la categoría inicial
+            
+            // Lógica para manejar mensajes de éxito o error por parámetro URL (?estado=...) con desaparición en 4s
+            const urlParams = new URLSearchParams(window.location.search); // Extrae parámetros de consulta de la URL
+            const estado = urlParams.get('estado'); // Lee código de retroalimentación
+            const alertContainer = document.getElementById('alert-container'); // Localiza banner superior
+
+            if (estado) { // Construye alerta solo cuando existe parámetro de estado
+                let mensaje = ''; // Texto a mostrar
+                let tipo = 'success'; // Severidad visual
+
+                switch (estado) { // Mapea códigos de servidor a mensajes legibles
+                    case 'guardado':
+                    case 'exito':
+                        mensaje = '¡Receta guardada con éxito!';
+                        tipo = 'success';
+                        break;
+                    case 'eliminado':
+                        mensaje = 'Receta eliminada correctamente.';
+                        tipo = 'success';
+                        break;
+                    case 'error':
+                        mensaje = 'Ocurrió un error al procesar la solicitud.';
+                        tipo = 'error';
+                        break;
+                    default:
+                        return; // Ignora valores desconocidos
+                } // Cierra mapeo de mensajes
+
+                const bgClass = tipo === 'success' 
+                    ? 'bg-emerald-50 border-emerald-500 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-600' 
+                    : 'bg-red-50 border-red-500 text-red-800 dark:bg-red-900/30 dark:text-red-300 dark:border-red-600'; // Selecciona paleta verde o roja
+                
+                const iconClass = tipo === 'success' ? 'fa-circle-check text-emerald-500' : 'fa-triangle-exclamation text-red-500'; // Selecciona icono acorde
+
+                alertContainer.innerHTML = `
+                    <div class="flex items-center justify-between p-4 rounded-xl border-l-4 shadow-sm transition-all duration-300 ${bgClass}">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid ${iconClass} text-lg"></i>
+                            <span class="text-sm font-bold">${mensaje}</span>
+                        </div>
+                        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `; // Inyecta banner en el contenedor
+                alertContainer.classList.remove('hidden'); // Hace visible la alerta
+
+                // Temporizador de 4s para desvanecer y ocultar
+                setTimeout(() => { // Programa cierre automático tras 4 segundos
+                    const alertBox = alertContainer.firstElementChild; // Referencia al elemento interno
+                    if (alertBox) { // Verifica que no haya sido cerrado manualmente antes
+                        alertBox.style.transition = 'opacity 0.5s ease'; // Suaviza desaparición
+                        alertBox.style.opacity = '0'; // Desvanece opacidad
+                        setTimeout(() => alertContainer.classList.add('hidden'), 500); // Oculta contenedor al finalizar animación
+                    } // Cierra verificación de existencia
+                }, 4000); // Define 4000 ms de duración
+
+                // Limpiar la URL para evitar que reaparezca al recargar manualmente
+                window.history.replaceState({}, document.title, window.location.pathname); // Remueve ?estado= del historial del navegador
+            } // Cierra manejo de alertas URL
+            
+            // Lógica de contador
+            const checkboxes = document.querySelectorAll('.ingredient-checkbox'); // Obtiene todos los checkboxes de insumos
+            const counter = document.getElementById('selectedCount'); // Referencia a insignia contadora
+            
+            function updateCount() { // Recalcula el total de insumos marcados en toda la receta
+                const checked = document.querySelectorAll('.ingredient-checkbox:checked').length; // Cuenta seleccionados activos
+                counter.innerText = `${checked} Seleccionados`; // Actualiza texto
+            } // Cierra función de conteo
+            
+            checkboxes.forEach(cb => cb.addEventListener('change', updateCount)); // Actualiza contador al marcar o desmarcar cualquier insumo
+            updateCount(); // Muestra conteo inicial en modo edición
+
+            // Lógica del BUSCADOR DE INGREDIENTES
+            const searchInput = document.getElementById('ingredientSearch'); // Input de búsqueda
+            const categoryBlocks = document.querySelectorAll('.category-block'); // Bloques de categorías
+
+            const removeAccents = (str) => { // Normaliza texto eliminando diacríticos para encontrar "jamón" escribiendo "jamon"
+                return str.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // Descompone y elimina marcas de acento
+            }; // Cierra normalizador
+
+            searchInput.addEventListener('keydown', function(e) { // Evita que presionar Enter en el buscador envíe el formulario accidentalmente
+                if (e.key === 'Enter') { // Detecta tecla Enter
+                    e.preventDefault(); // Bloquea submit involuntario
+                } // Cierra condición Enter
+            }); // Cierra prevención de Enter
+
+            searchInput.addEventListener('input', function(e) { // Filtra insumos en vivo y oculta bloques de categoría que queden vacíos
+                const term = removeAccents(e.target.value.toLowerCase().trim()); // Normaliza término buscado
+
+                categoryBlocks.forEach(block => { // Evalúa cada grupo de categoría
+                    const items = block.querySelectorAll('.ingredient-item'); // Insumos dentro del bloque
+                    let blockHasVisibleItems = false; // Bandera de coincidencia en el grupo
+
+                    items.forEach(item => { // Evalúa cada insumo individual
+                        const name = removeAccents(item.getAttribute('data-name') || ""); // Normaliza nombre almacenado
+                        if (name.includes(term)) { // Muestra si coincide
+                            item.style.display = ''; // Restaura visualización
+                            blockHasVisibleItems = true; // Marca bloque como visible
+                        } else { // Oculta si no coincide
+                            item.style.display = 'none'; // Oculta elemento
+                        } // Cierra evaluación de ítem
+                    }); // Cierra iteración de ítems
+
+                    if (blockHasVisibleItems) { // Muestra el bloque si conserva al menos un resultado
+                        block.style.display = ''; // Visible
+                    } else { // Oculta el bloque completo para evitar encabezados vacíos
+                        block.style.display = 'none'; // Oculto
+                    } // Cierra visibilidad de bloque
+                }); // Cierra iteración de bloques
+            }); // Cierra listener de búsqueda
+        }); // Cierra DOMContentLoaded
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

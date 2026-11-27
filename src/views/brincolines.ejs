@@ -1,0 +1,1071 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para garantizar compatibilidad moderna con Canvas, Grid y utilidades CSS -->
+<html lang="es"> <!-- Define el idioma español del documento para accesibilidad y correcta interpretación del navegador -->
+<head> <!-- Agrupa metadatos, configuraciones visuales, fuentes e iconos antes de renderizar la interfaz -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de clientes, modelos y direcciones -->
+    <title>Gestión de Brincolines — Snacks & More</title> <!-- Identifica el módulo de inventario y renta de inflables en la pestaña -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar tarjetas, pestañas y modo oscuro sin compilación previa -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa grosores tipográficos para diferenciar tarifas, métricas y alertas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para estados de inventario, logística, limpieza e inspección -->
+    <script> // Extiende Tailwind con modo oscuro por clase y sincroniza el tema elegido antes del primer pintado
+        tailwind.config = { // Define tokens personalizados del framework
+            darkMode: 'class', // Controla el tema oscuro mediante clase explícita en <html>
+            theme: { // Personaliza configuración visual
+                extend: { // Conserva utilidades estándar de Tailwind
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }, // Aplica tipografía Poppins en toda la pantalla
+                    colors: { brand: { green: '#10b981', dark: '#0f172a', card: '#1e293b' } } // Centraliza colores corporativos
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración de Tailwind
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Evalúa preferencia guardada o del sistema operativo
+            document.documentElement.classList.add('dark'); // Activa modo oscuro inmediatamente para evitar destellos blancos
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura ausencia de clase dark
+        } // Cierra evaluación inicial de tema
+    </script> <!-- Cierra script de configuración -->
+    <style> /* Define estilos reutilizables de alto contraste para entradas, paneles, pestañas y lienzo de firma */
+        .input-dark { /* Estiliza controles de formulario en modo claro */
+            background-color: #ffffff !important; /* Fondo blanco legible */
+            color: #1e293b !important; /* Texto oscuro de alto contraste */
+            border: 1px solid #cbd5e1 !important; /* Borde gris suave */
+        } /* Cierra .input-dark claro */
+        .dark .input-dark { /* Adapta los mismos controles cuando el modo oscuro está activo */
+            background-color: #0f172a !important; /* Fondo pizarra profundo */
+            color: #ffffff !important; /* Texto blanco nítido */
+            border: 1px solid #334155 !important; /* Borde oscuro definido */
+        } /* Cierra .input-dark oscuro */
+        .input-dark:focus { /* Resalta el campo activo durante la captura de datos */
+            outline: none; /* Elimina contorno nativo irregular */
+            border-color: #10b981 !important; /* Marca borde verde esmeralda */
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2) !important; /* Añade halo sutil de enfoque */
+        } /* Cierra :focus */
+        .input-dark::placeholder { color: #94a3b8 !important; } /* Mantiene legibles los textos guía sin confundirse con datos capturados */
+        
+        .panel-bg { /* Estandariza contenedores principales en tema claro */
+            background-color: #ffffff; /* Superficie blanca */
+            border: 1px solid #e2e8f0; /* Borde delimitador sutil */
+        } /* Cierra .panel-bg claro */
+        .dark .panel-bg { /* Adapta contenedores principales en tema oscuro */
+            background-color: #0f172a; /* Superficie oscura */
+            border: 1px solid #1e293b; /* Borde oscuro sutil */
+        } /* Cierra .panel-bg oscuro */
+
+        .tab-btn { border-radius: 0.5rem; padding: 0.5rem 1rem; font-weight: 700; font-size: 1rem; transition: all 0.2s; border: 1px solid transparent; width: 100%; display: flex; align-items: center; justify-content: center; } /* Da formato uniforme a los botones de navegación entre secciones */
+        .tab-active { background-color: #10b981 !important; color: #ffffff !important; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important; border-color: #34d399 !important; } /* Destaca visualmente la pestaña seleccionada */
+        .tab-inactive { background-color: #e2e8f0 !important; color: #475569 !important; border-color: #cbd5e1 !important; } /* Atenúa pestañas inactivas en tema claro */
+        .tab-inactive:hover { background-color: #cbd5e1 !important; } /* Provee retroalimentación al pasar el cursor en tema claro */
+        .dark .tab-inactive { background-color: #1e293b !important; color: #94a3b8 !important; border-color: #334155 !important; } /* Atenúa pestañas inactivas en tema oscuro */
+        .dark .tab-inactive:hover { color: #ffffff !important; background-color: #334155 !important; } /* Provee retroalimentación al pasar el cursor en tema oscuro */
+
+        #signature-pad { /* Configura el área de captura de firma manuscrita del cliente */
+            background-color: #ffffff !important; /* Mantiene fondo blanco tipo papel incluso en modo oscuro */
+            cursor: crosshair; /* Indica precisión de trazo con ratón */
+            touch-action: none; /* Evita que el navegador desplace la pantalla al firmar en pantallas táctiles */
+            border: 2px dashed #cbd5e1; /* Delimita claramente el recuadro de firma */
+        } /* Cierra #signature-pad */
+    </style> <!-- Cierra estilos personalizados -->
+</head> <!-- Cierra cabecera -->
+<% // Inicializa listas seguras y formateador monetario antes de construir el DOM
+const busyTodayList = typeof busyTodayIds !== 'undefined' ? busyTodayIds : []; // Evita errores si el controlador no envía modelos ocupados hoy
+const fmtMXN = (n) => Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // Formatea importes con separador de miles y 2 decimales
+%> <!-- Cierra bloque de preparación -->
+<body class="bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen text-base"> <!-- Estructura el lienzo principal con soporte de tema dual -->
+
+    <!-- NAVBAR -->
+    <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex justify-between items-center sticky top-0 z-40 shadow-sm transition-colors"> <!-- Mantiene visible la barra superior al navegar catálogos extensos -->
+        <div class="flex items-center gap-4"> <!-- Agrupa logotipo y título del módulo -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Provee fondo blanco para preservar colores originales del logotipo -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Identidad visual de marca -->
+            </div> <!-- Cierra contenedor de logo -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4 hidden md:block"> <!-- Separa marca del título en pantallas medianas o mayores -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">CONFIGURACIÓN DE BRINCOLINES</h1> <!-- Identifica el área operativa -->
+                <p class="text-[13px] text-slate-500 uppercase tracking-wider">Módulo de Gestión y Renta de Brincolines</p> <!-- Resume el propósito de la vista -->
+            </div> <!-- Cierra bloque de título -->
+        </div> <!-- Cierra grupo izquierdo -->
+        <div class="flex items-center gap-3"> <!-- Agrupa usuario activo, tema y retorno o salida -->
+            <span class="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-4 py-2 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Muestra únicamente el nombre del operador activo -->
+                <i class="fa-solid fa-user-shield mr-2 text-lg"></i> <%= user.name %> <!-- Renderiza el nombre sin exponer el rol -->
+            </span> <!-- Cierra insignia de usuario -->
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition"> <!-- Alterna entre modo claro y oscuro -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Icono dinámico del tema -->
+            </button> <!-- Cierra botón de tema -->
+            <% if(user.role === 'administrador') { %> <!-- Permite al administrador volver al tablero central -->
+                <a href="/admin" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition flex items-center"> <!-- Enlace de retorno -->
+                    <i class="fa-solid fa-house mr-2"></i> Volver al inicio <!-- Etiqueta -->
+                </a> <!-- Cierra enlace -->
+            <% } else { %> <!-- Ofrece cierre de sesión directo para el encargado operativo -->
+                <a href="/logout" class="px-5 py-2.5 rounded-lg bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400 font-bold text-sm hover:bg-red-100 dark:hover:bg-red-900/50 transition flex items-center border border-red-200 dark:border-red-900/50"> <!-- Enlace de salida -->
+                    <i class="fa-solid fa-right-from-bracket mr-2"></i> Salir <!-- Etiqueta -->
+                </a> <!-- Cierra enlace -->
+            <% } %> <!-- Cierra condición de rol -->
+        </div> <!-- Cierra grupo derecho -->
+    </nav> <!-- Cierra barra de navegación -->
+
+    <main class="max-w-7xl mx-auto px-6 py-8"> <!-- Centra y acota el ancho del contenido principal -->
+        
+        <!-- NOTIFICACIÓN PRÓXIMAS INSTALACIONES -->
+        <% if (typeof upcomingRentals !== 'undefined' && upcomingRentals.length > 0) { %> <!-- Alerta preventivamente sobre entregas programadas próximas -->
+            <div class="mb-6 bg-amber-500/10 border border-amber-500/30 p-5 rounded-xl shadow-sm"> <!-- Tarjeta de aviso logístico -->
+                <h4 class="text-amber-600 dark:text-amber-500 font-bold text-lg mb-2"><i class="fa-solid fa-bell mr-2 animate-bounce"></i> Recordatorio de Instalaciones Próximas</h4> <!-- Encabezado llamativo -->
+                <ul class="text-sm text-amber-800 dark:text-amber-200/80 space-y-1"> <!-- Lista de entregas pendientes -->
+                    <% upcomingRentals.forEach(ur => { %> <!-- Detalla cada instalación próxima con fecha en UTC para evitar desfases de día -->
+                        <li><i class="fa-solid fa-calendar-day mr-2"></i> Tienes que instalar <strong><%= ur.castle_name %></strong> para <strong><%= ur.customer_name %></strong> el día <strong><%= new Date(ur.rental_date).toLocaleDateString('es-MX', { timeZone: 'UTC' }) %></strong>.</li> <!-- Fila de recordatorio -->
+                    <% }) %> <!-- Cierra iteración -->
+                </ul> <!-- Cierra lista -->
+            </div> <!-- Cierra tarjeta de recordatorios -->
+        <% } %> <!-- Cierra validación de próximos eventos -->
+
+        <!-- ALERTAS -->
+        <% if (typeof estado !== 'undefined' && estado) { %> <!-- Muestra retroalimentación del servidor con cierre automático en 4 segundos -->
+            <div id="status-alert" class="mb-6 p-5 rounded-xl text-base font-bold border flex items-center shadow-sm transition-opacity duration-500 
+                <%= estado.includes('error') || estado === 'en-uso' || estado === 'cancelado' || estado === 'datos-invalidos' || estado === 'brincolin-ocupado' ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800' : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' %>"> <!-- Aplica paleta roja o verde según severidad -->
+                <i class="fa-solid <%= estado.includes('error') || estado === 'en-uso' || estado === 'cancelado' || estado === 'datos-invalidos' || estado === 'brincolin-ocupado' ? 'fa-circle-exclamation' : 'fa-circle-check' %> mr-3 text-xl"></i> <!-- Icono acorde al resultado -->
+                <div> <!-- Traduce códigos de estado de URL a mensajes comprensibles -->
+                    <% if (estado === 'brincolin-creado') { %>Brincolín agregado al catálogo exitosamente.<% } %>
+                    <% if (estado === 'brincolin-actualizado') { %>Datos actualizados.<% } %>
+                    <% if (estado === 'brincolin-eliminado') { %>Brincolín eliminado permanentemente.<% } %>
+                    <% if (estado === 'brincolin-baja') { %>Brincolín dado de baja.<% } %>
+                    <% if (estado === 'brincolin-restaurado') { %>Brincolín restaurado a Disponible.<% } %>
+                    <% if (estado === 'renta-creada') { %>Renta registrada exitosamente.<% } %>
+                    <% if (estado === 'inspeccion-aprobada') { %>Inspección aprobada. Garantía devuelta.<% } %>
+                    <% if (estado === 'garantia-retenida') { %>Cierre procesado con retención de garantía aplicada.<% } %>
+                    <% if (estado === 'limpieza-completada') { %>Brincolín limpio y disponible.<% } %>
+                    <% if (estado === 'brincolin-ocupado') { %>El brincolín ya está reservado (en Salón o Renta Externa) para esa fecha o su día de recolección.<% } %>
+                    <% if (estado === 'reembolso-procesado') { %>Cambio de modelo procesado correctamente.<% } %>
+                    <% if (estado === 'fecha-actualizada') { %>Fecha de evento reagendada correctamente.<% } %>
+                    <% if (estado === 'cancelado') { %>Renta cancelada. El brincolín ha sido liberado en el calendario.<% } %>
+                    <% if (estado === 'datos-invalidos') { %>Faltan datos para procesar la solicitud.<% } %>
+                    <% if (estado === 'error' || estado === 'error-en-uso') { %>Ocurrió un error en la base de datos. Intenta de nuevo.<% } %>
+                </div> <!-- Cierra texto de alerta -->
+            </div> <!-- Cierra banner de estado -->
+        <% } %> <!-- Cierra condición de alerta -->
+
+        <!-- ENCABEZADO Y ESTADÍSTICAS -->
+        <div class="mb-8"> <!-- Agrupa título principal e indicadores operativos del inventario -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6"> <!-- Encabezado descriptivo -->
+                <div> <!-- Título y subtítulo -->
+                    <h1 class="text-4xl font-black text-slate-800 dark:text-white">Gestión de Brincolines e Inflables</h1> <!-- Título principal -->
+                    <p class="text-base text-slate-500 dark:text-slate-400 mt-2">Administración de inventario, instalación autorizada, inspección sanitaria y garantías.</p> <!-- Alcance del módulo -->
+                </div> <!-- Cierra textos -->
+            </div> <!-- Cierra fila de título -->
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6"> <!-- Presenta los 4 KPIs de disponibilidad y mantenimiento de la flota -->
+                <div class="panel-bg p-5 rounded-2xl flex justify-between items-center shadow-sm"> <!-- KPI 1: Total flota -->
+                    <div> <!-- Textos -->
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Total Catálogo</p> <!-- Etiqueta -->
+                        <p class="text-3xl font-black text-slate-800 dark:text-white mt-1"><%= stats.total %> Modelos</p> <!-- Total registrado -->
+                    </div> <!-- Cierra textos -->
+                    <div class="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-2xl"><i class="fa-solid fa-shapes"></i></div> <!-- Icono -->
+                </div> <!-- Cierra KPI 1 -->
+                <div class="panel-bg p-5 rounded-2xl flex justify-between items-center shadow-sm"> <!-- KPI 2: Instalados hoy -->
+                    <div> <!-- Textos -->
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">En Renta / Instalados Hoy</p> <!-- Etiqueta -->
+                        <p class="text-3xl font-black text-emerald-500 mt-1"><%= stats.rentados %> Activos</p> <!-- Unidades en operación -->
+                    </div> <!-- Cierra textos -->
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-2xl"><i class="fa-solid fa-truck-fast"></i></div> <!-- Icono -->
+                </div> <!-- Cierra KPI 2 -->
+                <div class="panel-bg p-5 rounded-2xl flex justify-between items-center shadow-sm"> <!-- KPI 3: Sanitización -->
+                    <div> <!-- Textos -->
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Pendiente Limpieza</p> <!-- Etiqueta -->
+                        <p class="text-3xl font-black text-amber-500 mt-1"><%= stats.mantenimiento %> Pendientes</p> <!-- Unidades esperando lavado -->
+                    </div> <!-- Cierra textos -->
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl"><i class="fa-solid fa-broom"></i></div> <!-- Icono -->
+                </div> <!-- Cierra KPI 3 -->
+                <div class="panel-bg p-5 rounded-2xl flex justify-between items-center shadow-sm"> <!-- KPI 4: Fuera de servicio -->
+                    <div> <!-- Textos -->
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Baja / Dañados</p> <!-- Etiqueta -->
+                        <p class="text-3xl font-black text-red-500 mt-1"><%= stats.baja %> En Taller</p> <!-- Unidades dadas de baja -->
+                    </div> <!-- Cierra textos -->
+                    <div class="w-12 h-12 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div> <!-- Icono -->
+                </div> <!-- Cierra KPI 4 -->
+            </div> <!-- Cierra rejilla de KPIs -->
+        </div> <!-- Cierra bloque superior -->
+
+        <!-- TABS -->
+        <div class="flex bg-slate-100 dark:bg-slate-900 p-2 rounded-xl overflow-x-auto mb-8 space-x-2 border border-slate-200 dark:border-slate-800 shadow-inner"> <!-- Organiza el flujo operativo en 5 pestañas secuenciales -->
+            <button onclick="switchTab('tab-catalogo')" id="btn-tab-catalogo" class="tab-btn tab-active">1. Catálogo & Modelos</button> <!-- Vista de inventario visual -->
+            <button onclick="switchTab('tab-registro')" id="btn-tab-registro" class="tab-btn tab-inactive">2. Registro & Factibilidad</button> <!-- Formulario de contratación y firma -->
+            <button onclick="switchTab('tab-inspeccion')" id="btn-tab-inspeccion" class="tab-btn tab-inactive">3. Inspección & Garantías</button> <!-- Cierre de rentas y cálculo de retenciones -->
+            <button onclick="switchTab('tab-reembolsos')" id="btn-tab-reembolsos" class="tab-btn tab-inactive">4. Reagenda & Reembolsos</button> <!-- Cambios de modelo, fecha o cancelaciones -->
+            <% if (user.role === 'administrador') { %> <!-- Muestra pestaña de alta de catálogo exclusivamente a administradores -->
+                <button onclick="switchTab('tab-agregar')" id="btn-tab-agregar" class="tab-btn tab-inactive">5. Agregar Brincolín</button> <!-- Formulario de creación -->
+            <% } %> <!-- Cierra condición de rol -->
+        </div> <!-- Cierra barra de pestañas -->
+
+        <!-- ========================================== -->
+        <!-- TAB 1: CATÁLOGO Y MODELOS -->
+        <!-- ========================================== -->
+        <div id="tab-catalogo" class="block animate-fade-in"> <!-- Muestra las tarjetas de cada modelo con filtros rápidos y acciones por estado -->
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4"> <!-- Barra de filtrado por estatus y búsqueda por nombre -->
+                <div class="flex space-x-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0"> <!-- Botones de filtro por disponibilidad -->
+                    <button onclick="filterCats('todos')" class="bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-white px-5 py-2 rounded-lg text-sm font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-300 dark:hover:bg-slate-700 transition">Todos</button> <!-- Muestra flota completa -->
+                    <button onclick="filterCats('disponible')" class="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 px-5 py-2 rounded-lg text-sm font-bold border border-emerald-300 dark:border-emerald-500/30 hover:bg-emerald-200 dark:hover:bg-emerald-500/30 transition">Disponibles</button> <!-- Filtra disponibles -->
+                    <button onclick="filterCats('rentado')" class="bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400 px-5 py-2 rounded-lg text-sm font-bold border border-blue-300 dark:border-blue-500/30 hover:bg-blue-200 dark:hover:bg-blue-500/30 transition">En Renta Hoy</button> <!-- Filtra ocupados hoy -->
+                    <button onclick="filterCats('mantenimiento')" class="bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 px-5 py-2 rounded-lg text-sm font-bold border border-amber-300 dark:border-amber-500/30 hover:bg-amber-200 dark:hover:bg-amber-500/30 transition">Inspección / Limpieza</button> <!-- Filtra en limpieza -->
+                    <button onclick="filterCats('baja')" class="bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400 px-5 py-2 rounded-lg text-sm font-bold border border-red-300 dark:border-red-500/30 hover:bg-red-200 dark:hover:bg-red-500/30 transition">Dañados / Baja</button> <!-- Filtra dañados -->
+                </div> <!-- Cierra filtros de estado -->
+                
+                <div class="relative w-full md:w-72"> <!-- Campo de búsqueda instantánea -->
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-slate-400"></i> <!-- Icono lupa -->
+                    <input type="text" id="search-input" onkeyup="filterCats()" placeholder="Buscar inflable por nombre..." class="input-dark w-full rounded-xl pl-11 pr-4 py-2.5 text-sm transition"> <!-- Filtra tarjetas por coincidencia de texto -->
+                </div> <!-- Cierra buscador -->
+            </div> <!-- Cierra barra superior de catálogo -->
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="catalog-grid"> <!-- Cuadrícula responsiva de modelos -->
+                <% castles.forEach(c => { // Determina el estado operativo efectivo combinando estado físico y ocupación del día
+                    const isBusyToday = busyTodayList.includes(c.id); // Verifica si está rentado hoy en salón o exterior
+                    const effectiveStatus = c.status === 'baja' ? 'baja' : (c.status === 'mantenimiento' ? 'mantenimiento' : (isBusyToday ? 'rentado' : 'disponible')); // Prioriza baja/mantenimiento sobre ocupación diaria
+                    let statusBadge = 'bg-emerald-500 text-white'; // Estilo insignia disponible
+                    let statusText = 'Disponible'; // Texto insignia disponible
+                    if(effectiveStatus === 'rentado') { statusBadge = 'bg-blue-600 text-white'; statusText = 'Instalado / En Curso Hoy'; } // Estilo ocupado
+                    if(effectiveStatus === 'mantenimiento') { statusBadge = 'bg-amber-500 text-white'; statusText = 'En Inspección / Limpieza'; } // Estilo limpieza
+                    if(effectiveStatus === 'baja') { statusBadge = 'bg-red-500 text-white'; statusText = 'Dañado / Fuera de Servicio'; } // Estilo baja
+                %> <!-- Cierra cálculo de estado por tarjeta -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-lg castle-card transition hover:-translate-y-1" data-status="<%= effectiveStatus %>" data-name="<%= c.name.toLowerCase() %>"> <!-- Tarjeta de brincolín indexada para filtrado rápido -->
+                        <div class="h-48 bg-slate-100 dark:bg-slate-900 relative"> <!-- Contenedor de fotografía y etiquetas flotantes -->
+                            <img src="<%= c.image %>" class="w-full h-full object-cover" onerror="this.src='/img/menu/default.png'"> <!-- Carga imagen del modelo con respaldo si falla la URL -->
+                            <span class="absolute top-3 left-3 <%= statusBadge %> text-xs font-black px-3 py-1.5 rounded-lg shadow flex items-center"> <!-- Etiqueta de estado actual -->
+                                <i class="fa-solid fa-circle text-[8px] mr-2"></i> <%= statusText %> <!-- Indicador visual -->
+                            </span> <!-- Cierra insignia de estado -->
+                            <span class="absolute bottom-3 right-3 bg-white/90 dark:bg-slate-900/90 text-emerald-600 dark:text-emerald-400 font-black text-lg px-3 py-1.5 rounded-lg border border-slate-200 dark:border-emerald-500/30"> <!-- Tarifa diaria visible -->
+                                $<%= fmtMXN(c.price) %> / día <!-- Precio formateado -->
+                            </span> <!-- Cierra etiqueta de precio -->
+                        </div> <!-- Cierra cabecera visual -->
+                        <div class="p-5"> <!-- Cuerpo de especificaciones y acciones -->
+                            <div class="flex justify-between items-start mb-3"> <!-- Dimensiones y etiquetas técnicas -->
+                                <div> <!-- Agrupa medidas y badges -->
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">MEDIDAS: <%= c.dimensions %></p> <!-- Dimensiones físicas -->
+                                    <div class="flex flex-wrap gap-1.5"> <!-- Etiquetas de tamaño y restricción interior -->
+                                        <span class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs px-2.5 py-1 rounded-md uppercase font-bold"><%= c.size %></span> <!-- Categoría de tamaño -->
+                                        <% if (Number(c.uso_salon ?? 1) === 0) { %> <!-- Advierte si por altura o dimensiones no cabe dentro del salón -->
+                                            <span class="bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs px-2.5 py-1 rounded-md font-bold">Solo Exterior</span> <!-- Restricción de uso -->
+                                        <% } %> <!-- Cierra validación de interior -->
+                                    </div> <!-- Cierra etiquetas -->
+                                </div> <!-- Cierra bloque técnico -->
+                            </div> <!-- Cierra fila técnica -->
+                            <h3 class="font-black text-slate-800 dark:text-white text-xl leading-tight mb-3"><%= c.name %></h3> <!-- Nombre comercial del inflable -->
+                            <p class="text-sm text-emerald-600 dark:text-emerald-400 font-bold mb-5"><i class="fa-solid fa-shield-check mr-2"></i> Garantía Reembolsable: $<%= fmtMXN(c.guarantee) %></p> <!-- Depósito reembolsable requerido -->
+                            
+                            <div class="flex flex-col gap-2"> <!-- Botones operativos principales y administrativos -->
+                                <div class="flex gap-2"> <!-- Acción principal según estado físico del inflable -->
+                                    <% if(c.status === 'disponible') { %> <!-- Permite agendar directamente precargando el modelo en la pestaña 2 -->
+                                        <button onclick='prepareRental(<%= c.id %>, <%- JSON.stringify(c.name) %>, <%= c.price %>, <%= c.guarantee %>, <%- JSON.stringify(c.dimensions) %>)' class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm transition shadow">Agendar Renta</button> <!-- Botón agendar -->
+                                    <% } else if(c.status === 'mantenimiento') { %> <!-- Habilita liberación tras sanitización -->
+                                        <a href="/rentas/brincolines/limpiar/<%= c.id %>" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm text-center transition shadow">Marcar Limpio</a> <!-- Botón limpieza -->
+                                    <% } else if (c.status === 'baja') { %> <!-- Solo el administrador puede reincorporar un modelo reparado -->
+                                        <% if (user.role === 'administrador') { %> <!-- Verifica rol administrador -->
+                                            <a href="/rentas/brincolines/restaurar/<%= c.id %>" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm text-center transition shadow">Restaurar a Disponible</a> <!-- Botón restaurar -->
+                                        <% } else { %> <!-- Bloquea botón para usuarios no administradores -->
+                                            <button disabled class="flex-1 bg-slate-200 dark:bg-slate-700 text-slate-500 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed">Fuera de Servicio</button> <!-- Indicador inactivo -->
+                                        <% } %> <!-- Cierra validación de restauración -->
+                                    <% } %> <!-- Cierra acciones principales -->
+                                </div> <!-- Cierra fila primaria -->
+                                
+                                <div class="flex gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-700"> <!-- Acciones secundarias de edición, baja o borrado -->
+                                    <% if(user.role === 'administrador') { %> <!-- Edita ficha técnica y tarifas (solo admin) -->
+                                        <button onclick='openEditModal(<%= c.id %>, <%- JSON.stringify(c.name) %>, <%- JSON.stringify(c.image) %>, <%= c.price %>, <%- JSON.stringify(c.dimensions) %>, <%- JSON.stringify(c.size) %>, <%= c.guarantee %>, <%= c.uso_salon ?? 1 %>)' class="flex-1 bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 hover:bg-blue-500 hover:text-white font-bold py-2 rounded-lg text-xs transition flex justify-center items-center"> <!-- Abre modal de edición -->
+                                            <i class="fa-solid fa-pen mr-1"></i> Editar <!-- Etiqueta -->
+                                        </button> <!-- Cierra botón editar -->
+                                    <% } %> <!-- Cierra condición editar -->
+                                    
+                                    <% if (c.status !== 'baja') { %> <!-- Permite reportar daño y sugerir reemplazo automático -->
+                                        <button onclick='openDeleteModal(<%= c.id %>, <%- JSON.stringify(c.name) %>, <%- JSON.stringify(c.dimensions) %>)' class="flex-1 bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white font-bold py-2 rounded-lg text-xs transition flex justify-center items-center"> <!-- Abre modal de baja con reemplazo -->
+                                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> Dar de Baja <!-- Etiqueta -->
+                                        </button> <!-- Cierra botón baja -->
+                                    <% } %> <!-- Cierra condición baja -->
+
+                                    <% if(user.role === 'administrador') { %> <!-- Elimina definitivamente el registro del catálogo (solo admin) -->
+                                        <a href="/rentas/brincolines/<%= c.id %>/eliminar" onclick="return confirm('¿Eliminar permanentemente del catálogo?')" class="bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 px-3 rounded-lg text-xs transition flex justify-center items-center"> <!-- Solicita confirmación antes de borrar -->
+                                            <i class="fa-solid fa-trash"></i> <!-- Icono papelera -->
+                                        </a> <!-- Cierra botón eliminar -->
+                                    <% } %> <!-- Cierra condición eliminar -->
+                                </div> <!-- Cierra fila secundaria -->
+                            </div> <!-- Cierra contenedor de botones -->
+                        </div> <!-- Cierra cuerpo de tarjeta -->
+                    </div> <!-- Cierra tarjeta -->
+                <% }) %> <!-- Finaliza iteración de catálogo -->
+            </div> <!-- Cierra cuadrícula -->
+        </div> <!-- Cierra Tab 1 -->
+
+        <!-- ========================================== -->
+        <!-- TAB 2: REGISTRO Y FACTIBILIDAD -->
+        <!-- ========================================== -->
+        <div id="tab-registro" class="hidden animate-fade-in"> <!-- Formulario de contratación con validación de fechas, factibilidad del terreno y firma digital -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8"> <!-- Divide en formulario (2/3) y resumen financiero (1/3) -->
+                
+                <div class="lg:col-span-2 space-y-6"> <!-- Columna izquierda de datos del contrato -->
+                    <div class="panel-bg rounded-2xl p-6 shadow-lg"> <!-- Tarjeta del formulario -->
+                        <div class="flex justify-between items-center mb-6 border-b border-slate-200 dark:border-slate-800 pb-4"> <!-- Encabezado y aviso de política -->
+                            <h2 class="text-2xl font-black text-slate-800 dark:text-white flex items-center"><i class="fa-solid fa-truck-ramp-box text-emerald-500 mr-3"></i> Registro de Renta e Instalación</h2> <!-- Título -->
+                            <span class="bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30 text-xs font-bold px-3 py-1 rounded-lg"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Sin devoluciones el mismo día</span> <!-- Política de recolección al día siguiente -->
+                        </div> <!-- Cierra cabecera -->
+
+                        <form action="/rentas/brincolines/crear-renta" method="POST" id="rentalForm" class="space-y-5" onsubmit="return validateRentalForm(event)"> <!-- Valida firma obligatoria antes de enviar la renta -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5"> <!-- Datos de contacto del cliente -->
+                                <div> <!-- Nombre -->
+                                    <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Nombre Completo del Cliente *</label> <!-- Etiqueta -->
+                                    <input type="text" name="customer_name" required class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Entrada obligatoria -->
+                                </div> <!-- Cierra campo nombre -->
+                                <div> <!-- Teléfono -->
+                                    <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Teléfono Móvil / WhatsApp *</label> <!-- Etiqueta -->
+                                    <input type="tel" name="phone" required class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Entrada obligatoria -->
+                                </div> <!-- Cierra campo teléfono -->
+                            </div> <!-- Cierra fila cliente -->
+                            <div> <!-- Dirección de entrega -->
+                                <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Domicilio de Instalación *</label> <!-- Etiqueta -->
+                                <input type="text" name="address" required class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Entrada obligatoria -->
+                            </div> <!-- Cierra campo domicilio -->
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5"> <!-- Fecha y selección de inflable con consulta AJAX de disponibilidad -->
+                                <div> <!-- Fecha de evento -->
+                                    <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Fecha de Instalación *</label> <!-- Etiqueta -->
+                                    <input type="date" name="rental_date" id="rental-date" required onchange="checkRentalDateAvailability()" class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Consulta modelos ocupados en la fecha elegida -->
+                                </div> <!-- Cierra campo fecha -->
+                                <div> <!-- Selector de modelo -->
+                                    <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Seleccionar Brincolín Disponible *</label> <!-- Etiqueta -->
+                                    <select name="castle_id" id="select-castle" required onchange="updateSummary()" class="input-dark w-full rounded-xl px-4 py-3 text-base transition cursor-pointer"> <!-- Excluye modelos en baja o mantenimiento -->
+                                        <option value="" data-price="0" data-guarantee="0" data-dims="">Seleccione...</option> <!-- Opción inicial -->
+                                        <% castles.filter(c => c.status !== 'baja' && c.status !== 'mantenimiento').forEach(c => { %> <!-- Lista modelos aptos -->
+                                            <option value="<%= c.id %>" data-price="<%= c.price %>" data-guarantee="<%= c.guarantee %>" data-dims="<%= c.dimensions %>" data-label="<%= c.name %> - $<%= fmtMXN(c.price) %>/día (<%= c.dimensions %>)"> <!-- Almacena tarifas y medidas en data-attributes -->
+                                                <%= c.name %> - $<%= fmtMXN(c.price) %>/día (<%= c.dimensions %>) <!-- Texto visible -->
+                                            </option> <!-- Cierra opción -->
+                                        <% }) %> <!-- Cierra iteración -->
+                                    </select> <!-- Cierra selector -->
+                                </div> <!-- Cierra campo modelo -->
+                            </div> <!-- Cierra fila fecha/modelo -->
+
+                            <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 rounded-xl p-5 mt-4"> <!-- Checklist obligatorio de seguridad técnica -->
+                                <label class="text-sm font-bold text-amber-600 dark:text-amber-400 block mb-3"><i class="fa-solid fa-shield-halved mr-2"></i> Validación Técnica de Factibilidad del Terreno (Obligatorio)</label> <!-- Encabezado checklist -->
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">El cliente debe garantizar las condiciones antes del envío:</p> <!-- Instrucción -->
+                                <div class="space-y-3 text-sm text-slate-700 dark:text-slate-300"> <!-- Casillas requeridas por HTML5 -->
+                                    <label class="flex items-center cursor-pointer"><input type="checkbox" required class="mr-3 w-5 h-5 accent-emerald-500"> Cuenta con contacto de corriente eléctrica a menos de 15m.</label> <!-- Requisito eléctrico -->
+                                    <label class="flex items-center cursor-pointer"><input type="checkbox" required class="mr-3 w-5 h-5 accent-emerald-500"> El terreno es hábil, plano, limpio (sin vidrios, piedras o lodo) y firme.</label> <!-- Requisito de superficie -->
+                                    <label class="flex items-center cursor-pointer"><input type="checkbox" required class="mr-3 w-5 h-5 accent-emerald-500"> El espacio físico cumple con el margen libre de 1.5m alrededor.</label> <!-- Requisito perimetral -->
+                                </div> <!-- Cierra casillas -->
+                            </div> <!-- Cierra bloque de factibilidad -->
+
+                            <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mt-4 flex items-start gap-4"> <!-- Cláusula de no reubicación por el cliente -->
+                                <i class="fa-solid fa-people-carry-box text-blue-500 text-2xl mt-1"></i> <!-- Icono operativo -->
+                                <div> <!-- Texto legal -->
+                                    <p class="text-sm font-bold text-slate-800 dark:text-white">Instalación Exclusiva por Personal Autorizado</p> <!-- Título cláusula -->
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">El cliente NO puede mover ni reinstalar el brincolín. La recolección se efectuará al día siguiente en el mismo lugar.</p> <!-- Detalle -->
+                                </div> <!-- Cierra texto -->
+                            </div> <!-- Cierra aviso de instalación -->
+
+                            <div class="mt-6"> <!-- Panel de captura de firma digital en Base64 -->
+                                <label class="text-sm font-bold text-slate-600 dark:text-slate-300 block mb-2">Firma Digital del Contrato (Obligatorio) *</label> <!-- Etiqueta -->
+                                <div class="bg-white rounded-xl p-2 h-40 relative shadow-inner"> <!-- Contenedor relativo para lienzo y botón limpiar -->
+                                    <canvas id="signature-pad" class="w-full h-full rounded"></canvas> <!-- Lienzo interactivo de firma -->
+                                    <button type="button" onclick="clearSignature()" class="absolute top-2 right-2 text-xs text-slate-500 hover:text-red-500 underline font-bold bg-white/90 px-2 py-1 rounded border border-slate-200 shadow">Limpiar trazo</button> <!-- Reinicia el trazo -->
+                                </div> <!-- Cierra contenedor de firma -->
+                                <input type="hidden" name="signature" id="signature-input"> <!-- Almacena imagen DataURL de la firma al enviar -->
+                            </div> <!-- Cierra bloque de firma -->
+
+                            <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-4 rounded-xl transition shadow-lg mt-6 flex justify-center items-center text-lg"> <!-- Confirma y registra la renta -->
+                                <i class="fa-solid fa-check-circle mr-3 text-xl"></i> Confirmar Renta, Registro y Pago <!-- Etiqueta -->
+                            </button> <!-- Cierra botón submit -->
+                        </form> <!-- Cierra formulario de renta -->
+                    </div> <!-- Cierra tarjeta -->
+                </div> <!-- Cierra columna izquierda -->
+
+                <div class="lg:col-span-1"> <!-- Columna derecha fija con desglose de cobro y método de pago -->
+                    <div class="panel-bg rounded-2xl p-6 shadow-lg sticky top-24"> <!-- Tarjeta sticky de resumen -->
+                        <h3 class="font-black text-slate-800 dark:text-white text-xl mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">Resumen de Contrato y Pago</h3> <!-- Encabezado -->
+                        <div class="space-y-4 text-base text-slate-600 dark:text-slate-300"> <!-- Conceptos calculados dinámicamente -->
+                            <div class="flex justify-between"> <!-- Modelo -->
+                                <span class="text-slate-500 dark:text-slate-400">Modelo Seleccionado:</span> <!-- Etiqueta -->
+                                <span id="sum-model" class="font-bold text-slate-800 dark:text-white text-right">-</span> <!-- Valor -->
+                            </div> <!-- Cierra fila -->
+                            <div class="flex justify-between"> <!-- Dimensiones -->
+                                <span class="text-slate-500 dark:text-slate-400">Dimensiones:</span> <!-- Etiqueta -->
+                                <span id="sum-dims" class="font-bold text-slate-800 dark:text-white">-</span> <!-- Valor -->
+                            </div> <!-- Cierra fila -->
+                            <div class="flex justify-between"> <!-- Tarifa base -->
+                                <span class="text-slate-500 dark:text-slate-400">Costo de Renta / Día:</span> <!-- Etiqueta -->
+                                <span id="sum-price" class="font-bold text-slate-800 dark:text-white">$0.00</span> <!-- Valor -->
+                            </div> <!-- Cierra fila -->
+                            <div class="flex justify-between text-emerald-600 dark:text-emerald-400"> <!-- Garantía en custodia -->
+                                <span><i class="fa-solid fa-shield-check mr-1"></i> Garantía Reembolsable:</span> <!-- Etiqueta -->
+                                <span id="sum-guarantee" class="font-bold">$0.00</span> <!-- Valor -->
+                            </div> <!-- Cierra fila -->
+                            <div class="flex justify-between text-2xl font-black text-slate-800 dark:text-white pt-4 border-t border-slate-200 dark:border-slate-800 mt-4"> <!-- Total a pagar -->
+                                <span>Total a Cobrar:</span> <!-- Etiqueta -->
+                                <span id="sum-total" class="text-emerald-500">$0.00</span> <!-- Suma renta + garantía -->
+                            </div> <!-- Cierra fila total -->
+                            
+                            <div class="flex justify-between items-center pt-4 border-t border-slate-200 dark:border-slate-800 mt-4"> <!-- Selector de medio de pago vinculado a rentalForm -->
+                                <span class="text-slate-500 dark:text-slate-400 font-bold text-sm">Método de Pago *</span> <!-- Etiqueta -->
+                                <select name="payment_type" form="rentalForm" required class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 text-sm font-bold focus:outline-none focus:border-emerald-500 cursor-pointer w-40"> <!-- Registra vía de cobro para auditoría de reembolsos -->
+                                    <option value="efectivo">Efectivo</option> <!-- Pago en caja -->
+                                    <option value="tarjeta">Tarjeta</option> <!-- Pago terminal -->
+                                    <option value="transferencia">Transferencia</option> <!-- Pago bancario -->
+                                </select> <!-- Cierra selector -->
+                            </div> <!-- Cierra fila método -->
+
+                        </div> <!-- Cierra desglose -->
+                        <div class="bg-slate-100 dark:bg-slate-900/50 p-4 rounded-xl mt-5 text-xs text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800"> <!-- Nota informativa sobre devolución de garantía -->
+                            <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i> La garantía se reembolsa el día de la recolección descontando cualquier porcentaje por limpieza o daños detectados. <!-- Explicación -->
+                        </div> <!-- Cierra nota -->
+                        <input type="hidden" form="rentalForm" name="total" id="input-total"> <!-- Envía total calculado dentro de rentalForm -->
+                        <input type="hidden" form="rentalForm" name="deposit" id="input-deposit"> <!-- Envía depósito de garantía dentro de rentalForm -->
+                    </div> <!-- Cierra tarjeta resumen -->
+                </div> <!-- Cierra columna derecha -->
+            </div> <!-- Cierra rejilla -->
+        </div> <!-- Cierra Tab 2 -->
+
+        <!-- ========================================== -->
+        <!-- TAB 3: INSPECCIÓN Y GARANTÍAS -->
+        <!-- ========================================== -->
+        <div id="tab-inspeccion" class="hidden animate-fade-in"> <!-- Gestiona la recolección e inspección post-evento calculando retenciones de garantía -->
+            <div class="panel-bg rounded-2xl p-6 shadow-lg mb-6"> <!-- Contenedor principal -->
+                <div class="flex justify-between items-center mb-6 border-b border-slate-200 dark:border-slate-800 pb-4"> <!-- Cabecera -->
+                    <div> <!-- Título y subtítulo -->
+                        <h2 class="text-2xl font-black text-slate-800 dark:text-white">Inspección, Limpieza y Garantías</h2> <!-- Título -->
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Marca las incidencias detectadas al recolectar para calcular automáticamente la retención y el reembolso de garantía.</p> <!-- Instrucción -->
+                    </div> <!-- Cierra textos -->
+                </div> <!-- Cierra cabecera -->
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6"> <!-- Tarjetas de rentas activas en curso o pendientes de recolección -->
+                    <% rentals.forEach(r => { // Determina monto real de garantía cobrada para cada folio activo
+                        const garantiaReal = parseFloat(r.garantia_cobrada || r.deposit || 500); // Usa garantía registrada o respaldo de $500
+                    %> <!-- Cierra cálculo de garantía -->
+                        <div class="bg-slate-50 dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-700 shadow-md"> <!-- Tarjeta de folio activo -->
+                            <div class="flex justify-between items-center mb-4"> <!-- Folio y estado logístico -->
+                                <span class="text-xs font-mono text-slate-400">FOLIO #<%= r.id %></span> <!-- Identificador -->
+                                <% if(r.status === 'apartado') { %> <!-- Evento futuro aún no instalado -->
+                                    <span class="bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400 text-xs font-bold px-3 py-1 rounded-md border border-purple-200 dark:border-purple-500/30">Apartado (Próximo)</span> <!-- Insignia morada -->
+                                <% } else if(r.status === 'instalado') { %> <!-- Inflable montado en evento hoy -->
+                                    <span class="bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400 text-xs font-bold px-3 py-1 rounded-md border border-blue-200 dark:border-blue-500/30">Instalación (En Curso)</span> <!-- Insignia azul -->
+                                <% } else if(r.status === 'pendiente_recoleccion') { %> <!-- Listo para recoger e inspeccionar -->
+                                    <span class="bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 text-xs font-bold px-3 py-1 rounded-md border border-amber-200 dark:border-amber-500/30">Pendiente de Recolección</span> <!-- Insignia ámbar -->
+                                <% } %> <!-- Cierra condición de estatus -->
+                            </div> <!-- Cierra fila superior -->
+                            <h4 class="font-black text-slate-800 dark:text-white text-xl mb-2"><%= r.castle_name %></h4> <!-- Nombre del inflable rentado -->
+                            <div class="text-sm text-slate-500 dark:text-slate-400 space-y-2 mb-5"> <!-- Datos de contacto, domicilio, fechas y custodia -->
+                                <p><i class="fa-solid fa-user text-slate-400 w-5"></i> <%= r.customer_name %> (<%= r.phone %>)</p> <!-- Cliente -->
+                                <p><i class="fa-solid fa-location-dot text-slate-400 w-5"></i> <%= r.address %></p> <!-- Ubicación -->
+                                <p><i class="fa-solid fa-calendar-check text-slate-400 w-5"></i> Instalación: <span class="text-slate-800 dark:text-white font-bold"><%= new Date(r.rental_date).toLocaleDateString('es-MX', { timeZone: 'UTC' }) %></span></p> <!-- Fecha instalación -->
+                                <p><i class="fa-solid fa-calendar-xmark text-slate-400 w-5"></i> Recolección: <span class="text-slate-800 dark:text-white font-bold"><%= new Date(r.return_date).toLocaleDateString('es-MX', { timeZone: 'UTC' }) %></span></p> <!-- Fecha recolección -->
+                                <p><i class="fa-solid fa-money-bill text-emerald-500 w-5"></i> Garantía en Custodia: <span class="text-emerald-600 dark:text-emerald-400 font-bold">$<%= fmtMXN(garantiaReal) %></span></p> <!-- Monto en custodia -->
+                            </div> <!-- Cierra ficha -->
+                            
+                            <% if (r.status === 'pendiente_recoleccion' || r.status === 'instalado') { %> <!-- Habilita checklist de inspección cuando la unidad ya fue entregada -->
+                                <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 mb-4 space-y-2.5"> <!-- Panel de incidencias acumulables -->
+                                    <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Inspección de Incidencias (Marcar solo si hubo falla):</p> <!-- Encabezado -->
+                                    <label class="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300 cursor-pointer p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900"> <!-- Penalización del 25% por suciedad -->
+                                        <span class="flex items-center"><input type="checkbox" id="inc_suciedad_<%= r.id %>" onchange="recalcBouncyInspection(<%= r.id %>, <%= garantiaReal %>)" class="mr-3 w-5 h-5 accent-amber-500"> Suciedad excesiva / Requiere lavado</span> <!-- Recalcula monto -->
+                                        <span class="text-xs font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">Retiene 25%</span> <!-- Porcentaje -->
+                                    </label> <!-- Cierra opción suciedad -->
+                                    <label class="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300 cursor-pointer p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900"> <!-- Penalización del 75% por daño físico -->
+                                        <span class="flex items-center"><input type="checkbox" id="inc_danos_<%= r.id %>" onchange="recalcBouncyInspection(<%= r.id %>, <%= garantiaReal %>)" class="mr-3 w-5 h-5 accent-red-500"> Rasgaduras, daños físicos o falla en motor</span> <!-- Recalcula monto -->
+                                        <span class="text-xs font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded">Retiene 75%</span> <!-- Porcentaje -->
+                                    </label> <!-- Cierra opción daños -->
+                                    <div id="notes_box_<%= r.id %>" class="hidden pt-2"> <!-- Campo de evidencia escrita visible solo cuando hay retención -->
+                                        <input type="text" form="insp_form_<%= r.id %>" name="inspection_notes" id="notes_input_<%= r.id %>" placeholder="Describe la suciedad o daño encontrado (obligatorio)..." class="input-dark w-full rounded-lg px-3 py-2 text-xs"> <!-- Justificación obligatoria -->
+                                    </div> <!-- Cierra caja de notas -->
+                                </div> <!-- Cierra panel de incidencias -->
+
+                                <form id="insp_form_<%= r.id %>" action="/rentas/brincolines/<%= r.id %>/inspeccion/<%= r.castle_id %>" method="POST" onsubmit="return submitBouncyInspection(<%= r.id %>, event)"> <!-- Envía dictamen de inspección y libera o manda a taller el inflable -->
+                                    <input type="hidden" name="porcentaje_retenido" id="pct_input_<%= r.id %>" value="0"> <!-- Porcentaje total retenido (0, 25, 75 o 100) -->
+                                    <input type="hidden" name="has_physical_damage" id="dmg_input_<%= r.id %>" value="0"> <!-- Bandera para enviar el modelo a baja si sufrió daño físico -->
+                                    <button type="submit" id="btn_insp_<%= r.id %>" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-xl text-sm transition shadow flex items-center justify-center"> <!-- Botón dinámico con importe exacto a reembolsar -->
+                                        <i class="fa-solid fa-check mr-2"></i> Aprobar & Reembolsar $<%= fmtMXN(garantiaReal) %> <!-- Etiqueta inicial -->
+                                    </button> <!-- Cierra botón -->
+                                </form> <!-- Cierra formulario de inspección -->
+                            <% } else if (r.status === 'apartado') { %> <!-- Impide cerrar inspección antes de la fecha del evento -->
+                                <div class="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-xl border border-purple-200 dark:border-purple-500/30 text-center"> <!-- Aviso de espera -->
+                                    <p class="text-sm font-bold text-purple-700 dark:text-purple-400"><i class="fa-solid fa-clock mr-2"></i> Esperando fecha de instalación para iniciar.</p> <!-- Mensaje -->
+                                </div> <!-- Cierra aviso -->
+                            <% } %> <!-- Cierra bifurcación de estado -->
+                        </div> <!-- Cierra tarjeta de folio -->
+                    <% }) %> <!-- Finaliza iteración de rentas -->
+                    <% if(rentals.length === 0) { %> <!-- Muestra estado vacío cuando no hay rentas vigentes -->
+                        <div class="col-span-2 text-center py-12 text-slate-500 dark:text-slate-400 text-base border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl">No hay rentas activas registradas.</div> <!-- Aviso -->
+                    <% } %> <!-- Cierra condición vacía -->
+                </div> <!-- Cierra rejilla de inspección -->
+            </div> <!-- Cierra panel -->
+        </div> <!-- Cierra Tab 3 -->
+
+        <!-- ========================================== -->
+        <!-- TAB 4: REAGENDA Y REEMBOLSOS -->
+        <!-- ========================================== -->
+        <div id="tab-reembolsos" class="hidden animate-fade-in"> <!-- Permite cambiar modelo de inflable, reagendar fecha o cancelar según política -->
+            <div class="panel-bg rounded-2xl p-8 border border-slate-200 dark:border-slate-800 shadow-lg"> <!-- Contenedor principal -->
+                <h2 class="text-2xl font-black text-slate-800 dark:text-white mb-2">Gestión de Reembolsos por Diferencia</h2> <!-- Título -->
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-8 pb-4 border-b border-slate-200 dark:border-slate-800">Calcula automáticamente el reembolso si el cliente cambia por un modelo de menor costo.</p> <!-- Subtítulo -->
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8"> <!-- Selectores de renta afectada y operación solicitada -->
+                    <div> <!-- Selector de folio activo -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Seleccionar Renta Activa</label> <!-- Etiqueta -->
+                        <select id="refund-rental" onchange="calcRefund()" class="input-dark w-full rounded-xl px-4 py-3 text-base transition cursor-pointer"> <!-- Recalcula diferencia tarifaria al elegir folio -->
+                            <option value="" data-original="0">Seleccione una renta...</option> <!-- Opción inicial -->
+                            <% rentals.forEach(r => { %> <!-- Lista folios activos con su tarifa original pagada -->
+                                <option value="<%= r.id %>" data-original="<%= r.original_total %>" data-castle="<%= r.castle_id %>"> <!-- Almacena tarifa original -->
+                                    Folio #<%= r.id %> - <%= r.customer_name %> (<%= r.castle_name %>) <!-- Texto visible -->
+                                </option> <!-- Cierra opción -->
+                            <% }) %> <!-- Cierra iteración -->
+                        </select> <!-- Cierra selector -->
+                    </div> <!-- Cierra columna izquierda -->
+                    <div> <!-- Selector de acción -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Acción Deseada</label> <!-- Etiqueta -->
+                        <select id="refund-action" onchange="toggleRefundFields()" class="input-dark w-full rounded-xl px-4 py-3 text-base transition cursor-pointer"> <!-- Alterna campos visibles según el trámite -->
+                            <option value="cambiar_modelo">Cambiar Modelo de Brincolín</option> <!-- Sustitución de inflable -->
+                            <option value="reagendar">Reagendar Fecha de Evento</option> <!-- Cambio de día -->
+                            <option value="cancelar">Solicitud de Cancelación Total</option> <!-- Cancelación definitiva -->
+                        </select> <!-- Cierra selector -->
+                    </div> <!-- Cierra columna derecha -->
+
+                    <div id="field-new-castle" class="block"> <!-- Selector del nuevo modelo cuando la acción es cambio -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Nuevo Modelo a Asignar</label> <!-- Etiqueta -->
+                        <select id="new-castle" onchange="calcRefund()" class="input-dark w-full rounded-xl px-4 py-3 text-base transition cursor-pointer"> <!-- Calcula diferencia contra tarifa pagada -->
+                            <option value="" data-price="0">Seleccione nuevo brincolín...</option> <!-- Opción inicial -->
+                            <% castles.filter(c => c.status !== 'baja' && c.status !== 'mantenimiento').forEach(c => { %> <!-- Lista modelos operativos -->
+                                <option value="<%= c.id %>" data-price="<%= c.price %>"><%= c.name %> - $<%= fmtMXN(c.price) %>/día</option> <!-- Opción con precio -->
+                            <% }) %> <!-- Cierra iteración -->
+                        </select> <!-- Cierra selector -->
+                    </div> <!-- Cierra campo nuevo modelo -->
+                    <div id="field-new-date" class="hidden"> <!-- Selector de fecha visible solo al reagendar -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Nueva Fecha (Obligatoria)</label> <!-- Etiqueta -->
+                        <input type="date" id="new-date" onchange="calcRefund()" class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Entrada de fecha -->
+                    </div> <!-- Cierra campo nueva fecha -->
+
+                    <div id="refund-calc-box" class="md:col-span-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex justify-between items-center transition shadow-inner"> <!-- Muestra comparativa financiera del cambio de modelo -->
+                        <div class="text-base text-slate-600 dark:text-slate-300"> <!-- Precios comparados -->
+                            <p>Precio Original Pagado: <strong id="lbl-original" class="text-slate-800 dark:text-white ml-2">$0.00</strong></p> <!-- Tarifa anterior -->
+                            <p class="mt-1">Costo del Nuevo Modelo: <strong id="lbl-new" class="text-slate-800 dark:text-white ml-2">$0.00</strong></p> <!-- Tarifa nueva -->
+                        </div> <!-- Cierra comparativa -->
+                        <div class="text-right"> <!-- Resultado neto a favor o cargo -->
+                            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">Balance</p> <!-- Etiqueta -->
+                            <p id="lbl-balance" class="text-3xl font-black text-blue-500">$0.00</p> <!-- Monto resultante -->
+                        </div> <!-- Cierra balance -->
+                    </div> <!-- Cierra caja de cálculo -->
+                </div> <!-- Cierra rejilla -->
+
+                <form action="/rentas/brincolines/procesar-reembolso" method="POST" class="mt-8 border-t border-slate-200 dark:border-slate-800 pt-6" onsubmit="calcRefund()"> <!-- Sincroniza campos ocultos antes de enviar modificación -->
+                    <input type="hidden" name="rental_id" id="input-rental-id"> <!-- ID de renta -->
+                    <input type="hidden" name="action" id="input-action"> <!-- Tipo de acción -->
+                    <input type="hidden" name="new_castle_id" id="input-new-castle"> <!-- ID nuevo inflable -->
+                    <input type="hidden" name="new_date" id="input-new-date"> <!-- Nueva fecha -->
+                    <input type="hidden" name="refund_amount" id="input-refund-amount"> <!-- Diferencia calculada -->
+                    
+                    <div id="box-cancelacion" class="hidden mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-500/30 p-5 rounded-xl"> <!-- Advierte política de no reembolso al cancelar -->
+                        <p class="text-base font-bold text-red-600 dark:text-red-400 mb-1"><i class="fa-solid fa-triangle-exclamation mr-2"></i> Política Estricta de Cancelación Total</p> <!-- Título aviso -->
+                        <p class="text-sm text-slate-600 dark:text-slate-400">Si el cliente cancela de forma definitiva, NO HAY REEMBOLSO de la tarifa pagada.</p> <!-- Regla -->
+                    </div> <!-- Cierra aviso cancelación -->
+
+                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-4 px-8 rounded-xl transition shadow-lg text-base flex items-center"> <!-- Ejecuta ajuste -->
+                        <i class="fa-solid fa-arrows-rotate mr-3"></i> Procesar Cambio <!-- Etiqueta -->
+                    </button> <!-- Cierra botón -->
+                </form> <!-- Cierra formulario -->
+            </div> <!-- Cierra panel -->
+        </div> <!-- Cierra Tab 4 -->
+
+        <!-- ========================================== -->
+        <!-- TAB 5: AGREGAR BRINCOLÍN (SOLO ADMIN) -->
+        <!-- ========================================== -->
+        <% if (user.role === 'administrador') { %> <!-- Restringe alta de nuevos modelos al administrador -->
+        <div id="tab-agregar" class="hidden animate-fade-in"> <!-- Formulario de alta al inventario -->
+            <div class="panel-bg rounded-2xl p-8 shadow-lg max-w-3xl mx-auto border border-slate-200 dark:border-slate-800"> <!-- Tarjeta centrada -->
+                <h2 class="text-2xl font-black text-slate-800 dark:text-white mb-6 border-b border-slate-200 dark:border-slate-800 pb-4">Agregar Nuevo Brincolín</h2> <!-- Título -->
+                
+                <form action="/rentas/brincolines/crear-brincolin" method="POST" class="space-y-5"> <!-- Envía datos del nuevo modelo al servidor -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5"> <!-- Campos técnicos y comerciales -->
+                        <div> <!-- Nombre -->
+                            <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Nombre del Brincolín *</label> <!-- Etiqueta -->
+                            <input type="text" name="name" required placeholder="Ej. Castillo Superhéroes" class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Obligatorio -->
+                        </div> <!-- Cierra campo nombre -->
+                        <div> <!-- Fotografía -->
+                            <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">URL de la Imagen</label> <!-- Etiqueta -->
+                            <input type="url" name="image" placeholder="https://..." class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- URL opcional -->
+                        </div> <!-- Cierra campo imagen -->
+                        <div> <!-- Medidas -->
+                            <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Medidas</label> <!-- Etiqueta -->
+                            <input type="text" name="dimensions" placeholder="Ej. 4m x 4m x 3.5m" class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Dimensiones -->
+                        </div> <!-- Cierra campo medidas -->
+                        <div> <!-- Tamaño -->
+                            <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Tamaño</label> <!-- Etiqueta -->
+                            <select name="size" class="input-dark w-full rounded-xl px-4 py-3 text-base transition cursor-pointer"> <!-- Clasificación para sugerencias de reemplazo -->
+                                <option value="Chico">Chico</option>
+                                <option value="Mediano">Mediano</option>
+                                <option value="Grande">Grande</option>
+                            </select> <!-- Cierra selector -->
+                        </div> <!-- Cierra campo tamaño -->
+                        <div> <!-- Tarifa diaria -->
+                            <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Precio Renta ($) *</label> <!-- Etiqueta -->
+                            <input type="number" name="price" required min="0" step="0.01" placeholder="0.00" class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Precio obligatorio -->
+                        </div> <!-- Cierra campo precio -->
+                        <div> <!-- Depósito de garantía -->
+                            <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">Garantía ($) *</label> <!-- Etiqueta -->
+                            <input type="number" name="guarantee" required min="0" step="0.01" value="500" class="input-dark w-full rounded-xl px-4 py-3 text-base transition"> <!-- Garantía por defecto $500 -->
+                        </div> <!-- Cierra campo garantía -->
+                        <div class="md:col-span-2"> <!-- Compatibilidad con salón techado -->
+                            <label class="flex items-center text-sm font-bold text-slate-600 dark:text-slate-300 cursor-pointer"> <!-- Checkbox de uso interior -->
+                                <input type="checkbox" name="uso_salon" value="1" checked class="mr-3 w-5 h-5 accent-emerald-500"> <!-- Habilita selección en paquetes de salón -->
+                                Apto para interior (Permitir selección en renta de Salón de Eventos) <!-- Etiqueta -->
+                            </label> <!-- Cierra etiqueta -->
+                        </div> <!-- Cierra campo interior -->
+                    </div> <!-- Cierra rejilla -->
+                    
+                    <div class="pt-4 border-t border-slate-200 dark:border-slate-800 mt-6"> <!-- Pie del formulario -->
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl transition shadow-lg text-lg flex items-center justify-center"> <!-- Guarda nuevo modelo -->
+                            <i class="fa-solid fa-save mr-3"></i> Guardar Brincolín <!-- Etiqueta -->
+                        </button> <!-- Cierra botón -->
+                    </div> <!-- Cierra pie -->
+                </form> <!-- Cierra formulario -->
+            </div> <!-- Cierra tarjeta -->
+        </div> <!-- Cierra Tab 5 -->
+        <% } %> <!-- Cierra condición de administrador -->
+    </main> <!-- Cierra contenido principal -->
+
+    <!-- MODAL EDITAR -->
+    <div id="editModal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm"> <!-- Superposición modal para modificar datos de un brincolín existente -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col border border-slate-200 dark:border-slate-700"> <!-- Caja del diálogo -->
+            <div class="bg-blue-600 p-5 flex justify-between items-center text-white"> <!-- Cabecera azul -->
+                <h3 class="font-bold text-xl flex items-center"><i class="fa-solid fa-pen-to-square mr-2"></i> Editar Brincolín</h3> <!-- Título -->
+                <button type="button" onclick="closeEditModal()" class="hover:text-blue-200 text-2xl"><i class="fa-solid fa-xmark"></i></button> <!-- Botón cerrar -->
+            </div> <!-- Cierra cabecera -->
+            
+            <form action="" id="editForm" method="POST" class="p-6 space-y-4"> <!-- Acción asignada dinámicamente por JS -->
+                <div class="grid grid-cols-2 gap-4"> <!-- Campos editables -->
+                    <div class="col-span-2"> <!-- Nombre -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-1 block">Nombre</label> <!-- Etiqueta -->
+                        <input type="text" id="editName" name="name" required class="input-dark w-full rounded-lg px-4 py-2 text-base"> <!-- Entrada -->
+                    </div> <!-- Cierra campo -->
+                    <div class="col-span-2"> <!-- Imagen -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-1 block">URL Imagen</label> <!-- Etiqueta -->
+                        <input type="url" id="editImage" name="image" required class="input-dark w-full rounded-lg px-4 py-2 text-base"> <!-- Entrada -->
+                    </div> <!-- Cierra campo -->
+                    <div> <!-- Medidas -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-1 block">Medidas</label> <!-- Etiqueta -->
+                        <input type="text" id="editDimensions" name="dimensions" required class="input-dark w-full rounded-lg px-4 py-2 text-base"> <!-- Entrada -->
+                    </div> <!-- Cierra campo -->
+                    <div> <!-- Tamaño -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-1 block">Tamaño</label> <!-- Etiqueta -->
+                        <select id="editSize" name="size" required class="input-dark w-full rounded-lg px-4 py-2 text-base cursor-pointer"> <!-- Selector -->
+                            <option value="Chico">Chico</option>
+                            <option value="Mediano">Mediano</option>
+                            <option value="Grande">Grande</option>
+                        </select> <!-- Cierra selector -->
+                    </div> <!-- Cierra campo -->
+                    <div> <!-- Precio -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-1 block">Precio ($)</label> <!-- Etiqueta -->
+                        <input type="number" id="editPrice" name="price" required step="0.01" class="input-dark w-full rounded-lg px-4 py-2 text-base"> <!-- Entrada -->
+                    </div> <!-- Cierra campo -->
+                    <div> <!-- Garantía -->
+                        <label class="text-sm font-bold text-slate-600 dark:text-slate-300 mb-1 block">Garantía ($)</label> <!-- Etiqueta -->
+                        <input type="number" id="editGuarantee" name="guarantee" required step="0.01" class="input-dark w-full rounded-lg px-4 py-2 text-base"> <!-- Entrada -->
+                    </div> <!-- Cierra campo -->
+                    <div class="col-span-2"> <!-- Uso interior -->
+                        <label class="flex items-center text-sm font-bold text-slate-600 dark:text-slate-300 cursor-pointer"> <!-- Checkbox -->
+                            <input type="checkbox" name="uso_salon" id="editUsoSalon" value="1" class="mr-3 w-5 h-5 accent-emerald-500"> <!-- Marca aptitud para salón -->
+                            Apto para interior (Permitir selección en renta de Salón de Eventos) <!-- Etiqueta -->
+                        </label> <!-- Cierra etiqueta -->
+                    </div> <!-- Cierra campo -->
+                </div> <!-- Cierra rejilla -->
+                <div class="pt-4 flex gap-3"> <!-- Botones de acción -->
+                    <button type="button" onclick="closeEditModal()" class="w-1/2 py-3 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition text-slate-700 dark:text-white">Cancelar</button> <!-- Cierra sin guardar -->
+                    <button type="submit" class="w-1/2 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition shadow-md">Guardar Cambios</button> <!-- Envía cambios -->
+                </div> <!-- Cierra pie -->
+            </form> <!-- Cierra formulario -->
+        </div> <!-- Cierra caja modal -->
+    </div> <!-- Cierra overlay modal editar -->
+
+    <!-- MODAL DAR DE BAJA -->
+    <div id="deleteModal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm"> <!-- Modal de baja por daño que sugiere automáticamente un reemplazo equivalente -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col border border-slate-200 dark:border-slate-700"> <!-- Caja del diálogo -->
+            <div class="bg-red-50 dark:bg-red-500/10 p-5 border-b border-red-200 dark:border-red-500/20 flex justify-between items-center"> <!-- Cabecera de advertencia -->
+                <h3 class="font-bold text-xl flex items-center text-red-600 dark:text-red-500"><i class="fa-solid fa-triangle-exclamation mr-2"></i> Dar de Baja Brincolín</h3> <!-- Título -->
+                <button type="button" onclick="closeDeleteModal()" class="hover:text-red-400 text-2xl"><i class="fa-solid fa-xmark"></i></button> <!-- Botón cerrar -->
+            </div> <!-- Cierra cabecera -->
+            
+            <form action="" id="deleteForm" method="POST" class="p-6 space-y-5"> <!-- Envía baja y posible reasignación masiva de rentas futuras -->
+                <p class="text-base text-slate-600 dark:text-slate-300"> <!-- Explica impacto de la baja -->
+                    Al marcar como <strong id="delete-name" class="text-slate-900 dark:text-white"></strong> fuera de servicio por daño grave, el sistema sugiere un reemplazo de dimensiones similares para reasignar clientes: <!-- Texto -->
+                </p> <!-- Cierra párrafo -->
+
+                <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4"> <!-- Tarjeta de recomendación automática -->
+                    <p class="text-xs font-bold text-emerald-600 dark:text-emerald-500 uppercase tracking-wider mb-2">Sugerencia Automática de Reemplazo:</p> <!-- Subtítulo -->
+                    <div id="suggestion-box" class="flex items-center gap-4"></div> <!-- Contenedor poblado dinámicamente por JS -->
+                </div> <!-- Cierra caja sugerencia -->
+
+                <div> <!-- Selector manual de reemplazo -->
+                    <label class="text-sm font-bold text-slate-500 dark:text-slate-400 mb-2 block">Confirmar Reemplazo (Opcional)</label> <!-- Etiqueta -->
+                    <select name="replacement_id" id="replacement-select" class="input-dark w-full rounded-xl px-4 py-3 text-base transition cursor-pointer"></select> <!-- Opciones pobladas por JS -->
+                </div> <!-- Cierra campo reemplazo -->
+
+                <div class="pt-4 flex gap-3"> <!-- Botones de confirmación -->
+                    <button type="button" onclick="closeDeleteModal()" class="w-1/2 py-3 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition text-slate-700 dark:text-white">Cancelar</button> <!-- Cancela -->
+                    <button type="submit" class="w-1/2 py-3 rounded-xl bg-red-500 text-white font-bold text-sm hover:bg-red-600 transition shadow-md">Confirmar Baja</button> <!-- Ejecuta baja -->
+                </div> <!-- Cierra pie -->
+            </form> <!-- Cierra formulario -->
+        </div> <!-- Cierra caja modal -->
+    </div> <!-- Cierra overlay modal baja -->
+
+    <!-- SCRIPTS -->
+    <script> // Lógica de tema, alertas de 4s, pestañas, disponibilidad AJAX, firma táctil/ratón, inspección y reembolsos
+        function formatMXN(val) { // Formatea cantidades numéricas a pesos mexicanos con 2 decimales
+            return Number(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // Retorna cadena formateada
+        } // Cierra formatMXN
+
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón alternador de tema
+        const themeIcon = document.getElementById('theme-icon'); // Icono indicador
+        
+        function updateThemeIcon() { // Sincroniza apariencia del icono de luna/sol con el tema activo
+            if (document.documentElement.classList.contains('dark')) { // Rama oscura
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia a sol
+                themeIcon.classList.add('text-yellow-400'); // Color amarillo
+                themeIcon.classList.remove('text-slate-600'); // Retira gris
+            } else { // Rama clara
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Cambia a luna
+                themeIcon.classList.remove('text-yellow-400'); // Retira amarillo
+                themeIcon.classList.add('text-slate-600'); // Color gris
+            } // Cierra bifurcación
+        } // Cierra updateThemeIcon
+        updateThemeIcon(); // Ejecuta sincronización inicial
+
+        themeToggleBtn.addEventListener('click', () => { // Alterna tema y persiste preferencia en localStorage
+            if (document.documentElement.classList.contains('dark')) { // Pasa a claro
+                document.documentElement.classList.remove('dark'); // Quita clase dark
+                localStorage.setItem('theme', 'light'); // Guarda preferencia clara
+            } else { // Pasa a oscuro
+                document.documentElement.classList.add('dark'); // Añade clase dark
+                localStorage.setItem('theme', 'dark'); // Guarda preferencia oscura
+            } // Cierra alternancia
+            updateThemeIcon(); // Actualiza icono
+        }); // Cierra listener de tema
+
+        const alertBox = document.getElementById('status-alert'); // Localiza banner de estado si existe
+        if (alertBox) { // Programa cierre automático a los 4 segundos
+            setTimeout(() => { // Inicia desvanecimiento
+                alertBox.style.opacity = '0'; // Suaviza transición
+                setTimeout(() => alertBox.remove(), 500); // Remueve elemento del DOM
+            }, 4000); // Duración exacta de 4000 ms
+        } // Cierra temporizador
+
+        const currentUrl = new URL(window.location.href); // Analiza URL actual
+        if (currentUrl.searchParams.has('estado')) { // Limpia parámetro temporal ?estado= para evitar repeticiones al recargar
+            currentUrl.searchParams.delete('estado'); // Elimina parámetro
+            window.history.replaceState({}, document.title, currentUrl.pathname + currentUrl.search); // Actualiza historial sin recargar
+        } // Cierra limpieza de URL
+
+        const castlesData = <%- JSON.stringify(castles) %>; // Serializa catálogo completo para cálculos y sugerencias en el cliente
+
+        function switchTab(tabId) { // Alterna la sección visible y actualiza estilos de las pestañas
+            const tabs = ['tab-catalogo', 'tab-registro', 'tab-inspeccion', 'tab-reembolsos', 'tab-agregar']; // Lista de pestañas posibles
+            tabs.forEach(id => { // Oculta todas las vistas y desactiva botones
+                const el = document.getElementById(id); // Contenedor de pestaña
+                if(el) el.classList.add('hidden'); // Oculta si existe
+                const btn = document.getElementById('btn-' + id); // Botón asociado
+                if(btn) btn.className = "tab-btn tab-inactive"; // Marca inactivo
+            }); // Cierra reset
+            
+            document.getElementById(tabId).classList.remove('hidden'); // Muestra pestaña elegida
+            document.getElementById('btn-' + tabId).className = "tab-btn tab-active"; // Marca botón activo
+
+            if(tabId === 'tab-registro') { // Recalcula dimensiones reales del canvas de firma al hacerse visible
+                setTimeout(resizeCanvas, 50); // Espera breve reflow del DOM
+            } // Cierra ajuste de canvas
+        } // Cierra switchTab
+
+        function filterCats(status) { // Filtra tarjetas del catálogo combinando estado operativo y texto buscado
+            const searchTxt = document.getElementById('search-input').value.toLowerCase(); // Normaliza texto buscado
+            
+            document.querySelectorAll('.castle-card').forEach(card => { // Evalúa cada tarjeta
+                const cardStatus = card.dataset.status; // Estado efectivo de la tarjeta
+                const name = card.dataset.name; // Nombre en minúsculas
+                
+                const matchStatus = status ? (status === 'todos' || cardStatus === status) : true; // Coincide con filtro de estado si se especificó
+                const matchName = name.includes(searchTxt); // Coincide con búsqueda textual
+                
+                card.style.display = (matchStatus && matchName) ? 'block' : 'none'; // Muestra u oculta tarjeta
+            }); // Cierra iteración
+        } // Cierra filterCats
+
+        function prepareRental(id, name, price, guarantee, dims) { // Cambia a la pestaña de registro y preselecciona el brincolín elegido
+            switchTab('tab-registro'); // Abre formulario de renta
+            const select = document.getElementById('select-castle'); // Localiza selector de modelos
+            for(let i=0; i<select.options.length; i++) { // Busca opción correspondiente al ID
+                if(select.options[i].value == id) { // Coincidencia encontrada
+                    select.selectedIndex = i; // Selecciona modelo
+                    break; // Detiene búsqueda
+                } // Cierra validación
+            } // Cierra bucle
+            updateSummary(); // Actualiza desglose de precios
+            checkRentalDateAvailability(); // Valida disponibilidad si ya hay fecha elegida
+        } // Cierra prepareRental
+
+        function updateSummary() { // Recalcula renta, garantía y total a cobrar en el panel lateral
+            const select = document.getElementById('select-castle'); // Selector de brincolín
+            const option = select.options[select.selectedIndex]; // Opción seleccionada
+            
+            const price = parseFloat(option.dataset.price) || 0; // Tarifa diaria
+            const guarantee = parseFloat(option.dataset.guarantee) || 0; // Depósito reembolsable
+            const total = price + guarantee; // Suma total inicial
+
+            document.getElementById('sum-model').innerText = option.text.split(' - ')[0] || '-'; // Muestra nombre limpio
+            document.getElementById('sum-dims').innerText = option.dataset.dims || '-'; // Muestra medidas
+            document.getElementById('sum-price').innerText = `$${formatMXN(price)}`; // Muestra tarifa
+            document.getElementById('sum-guarantee').innerText = `$${formatMXN(guarantee)}`; // Muestra garantía
+            document.getElementById('sum-total').innerText = `$${formatMXN(total)}`; // Muestra total
+
+            document.getElementById('input-total').value = total; // Sincroniza campo oculto total
+            document.getElementById('input-deposit').value = guarantee; // Sincroniza campo oculto depósito
+        } // Cierra updateSummary
+
+        function checkRentalDateAvailability() { // Consulta al servidor qué inflables están ocupados (en salón o renta externa) en la fecha seleccionada
+            const dateVal = document.getElementById('rental-date').value; // Fecha elegida
+            const select = document.getElementById('select-castle'); // Selector de modelos
+            if (!dateVal || !select) return; // Sale si falta fecha
+
+            fetch(`/rentas/brincolines/api/disponibilidad?date=${dateVal}`) // Solicita disponibilidad en tiempo real
+                .then(res => res.json()) // Parsea respuesta JSON
+                .then(data => { // Deshabilita modelos ocupados mostrando el motivo del bloqueo
+                    const occupiedMap = new Map((data.occupied || []).map(o => [String(o.castle_id), o.motivo])); // Indexa IDs ocupados
+                    for (let i = 1; i < select.options.length; i++) { // Recorre opciones de modelos
+                        const opt = select.options[i]; // Opción actual
+                        const baseLabel = opt.dataset.label || opt.text; // Etiqueta original sin motivo
+                        if (occupiedMap.has(opt.value)) { // Si está ocupado en esa fecha o día de recolección
+                            opt.disabled = true; // Bloquea selección
+                            opt.text = `${baseLabel} — [${occupiedMap.get(opt.value)}]`; // Indica motivo al operador
+                            if (select.value === opt.value) { // Limpia selección si el usuario ya lo tenía elegido
+                                select.value = ''; // Resetea selector
+                                updateSummary(); // Resetea totales
+                            } // Cierra limpieza
+                        } else { // Si está libre
+                            opt.disabled = false; // Habilita opción
+                            opt.text = baseLabel; // Restaura etiqueta limpia
+                        } // Cierra evaluación
+                    } // Cierra bucle de opciones
+                }) // Cierra manejo de datos
+                .catch(err => console.error('Error al validar disponibilidad:', err)); // Registra error de red en consola
+        } // Cierra checkRentalDateAvailability
+
+        // --- FIRMA DIGITAL ---
+        const canvas = document.getElementById('signature-pad'); // Referencia al lienzo HTML5
+        const ctx = canvas.getContext('2d'); // Contexto de dibujo 2D
+        let drawing = false; // Bandera de trazo activo
+        let hasSigned = false; // Bandera que confirma si el cliente dibujó su firma
+
+        function resizeCanvas() { // Ajusta resolución interna del canvas al tamaño visual preservando el trazo existente
+            if(!canvas) return; // Protege si el elemento no existe
+            const imageData = canvas.toDataURL(); // Respalda trazo actual
+            canvas.width = canvas.offsetWidth; // Iguala ancho lógico al ancho CSS
+            canvas.height = canvas.offsetHeight; // Iguala alto lógico al alto CSS
+            ctx.lineWidth = 3; // Grosor de tinta legible
+            ctx.lineCap = 'round'; // Terminaciones redondeadas suaves
+            ctx.strokeStyle = '#0f172a'; // Color tinta azul marino oscuro
+            if (hasSigned) { // Redibuja firma respaldada si ya existía
+                const img = new Image(); // Crea imagen temporal
+                img.onload = () => ctx.drawImage(img, 0, 0); // Restaura trazo
+                img.src = imageData; // Carga respaldo
+            } // Cierra restauración
+        } // Cierra resizeCanvas
+        window.addEventListener('load', resizeCanvas); // Inicializa tamaño al cargar
+        window.addEventListener('resize', resizeCanvas); // Readapta al redimensionar ventana
+
+        if(canvas) { // Vincula eventos de ratón y pantalla táctil para firmar en cualquier dispositivo
+            canvas.addEventListener('mousedown', (e) => { // Inicia trazo con ratón
+                drawing = true; hasSigned = true; // Activa dibujo y marca firmado
+                ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); // Posiciona puntero
+            }); // Cierra mousedown
+            canvas.addEventListener('mousemove', (e) => { // Dibuja línea continua mientras se mueve el ratón
+                if(drawing) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } // Traza segmento
+            }); // Cierra mousemove
+            canvas.addEventListener('mouseup', () => drawing = false); // Finaliza trazo al soltar clic
+            canvas.addEventListener('mouseout', () => drawing = false); // Finaliza trazo al salir del recuadro
+
+            canvas.addEventListener('touchstart', (e) => { // Inicia trazo en pantalla táctil
+                e.preventDefault(); // Evita scroll accidental
+                const rect = canvas.getBoundingClientRect(); // Obtiene coordenadas del lienzo
+                const touch = e.touches[0]; // Primer punto de contacto
+                drawing = true; hasSigned = true; // Activa dibujo
+                ctx.beginPath(); // Inicia ruta
+                ctx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top); // Calcula coordenadas relativas
+            }, {passive: false}); // Permite preventDefault
+            
+            canvas.addEventListener('touchmove', (e) => { // Dibuja movimiento del dedo
+                e.preventDefault(); // Evita desplazamiento de página
+                if(!drawing) return; // Ignora si no inició dentro
+                const rect = canvas.getBoundingClientRect(); // Obtiene posición
+                const touch = e.touches[0]; // Punto actual
+                ctx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top); // Traza línea
+                ctx.stroke(); // Pinta en canvas
+            }, {passive: false}); // Permite preventDefault
+            
+            canvas.addEventListener('touchend', () => drawing = false); // Finaliza trazo táctil
+        } // Cierra eventos de firma
+
+        function clearSignature() { // Borra el lienzo y exige volver a firmar
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // Limpia píxeles
+            hasSigned = false; // Reinicia bandera de validación
+        } // Cierra clearSignature
+
+        function validateRentalForm(event) { // Impide registrar contratos sin firma manuscrita y serializa la imagen
+            if(!hasSigned) { // Verifica existencia de trazo
+                event.preventDefault(); // Bloquea envío
+                alert('Por favor, dibuja tu firma en el recuadro antes de continuar.'); // Informa al usuario
+                return false; // Retorna falso
+            } // Cierra validación
+            const dataUrl = canvas.toDataURL(); // Convierte canvas a cadena Base64 PNG
+            document.getElementById('signature-input').value = dataUrl; // Inyecta en campo oculto
+            return true; // Permite envío
+        } // Cierra validateRentalForm
+
+        // --- INSPECCIÓN DINÁMICA POR PORCENTAJE ---
+        function recalcBouncyInspection(id, garantiaCobrada) { // Calcula retenciones acumulativas (25% suciedad, 75% daños, 100% ambos)
+            const suciedad = document.getElementById(`inc_suciedad_${id}`).checked; // Lee checkbox suciedad
+            const danos = document.getElementById(`inc_danos_${id}`).checked; // Lee checkbox daños
+
+            const porcentajeRetenido = Math.min((suciedad ? 25 : 0) + (danos ? 75 : 0), 100); // Suma porcentajes con tope 100%
+            const montoRetenido = (garantiaCobrada * porcentajeRetenido) / 100; // Calcula importe retenido
+            const montoReembolsar = garantiaCobrada - montoRetenido; // Calcula saldo a devolver al cliente
+
+            document.getElementById(`pct_input_${id}`).value = porcentajeRetenido; // Actualiza input oculto porcentaje
+            document.getElementById(`dmg_input_${id}`).value = danos ? '1' : '0'; // Marca si requiere baja por daño físico
+
+            const notesBox = document.getElementById(`notes_box_${id}`); // Contenedor de notas
+            const notesInput = document.getElementById(`notes_input_${id}`); // Campo de texto
+            const btn = document.getElementById(`btn_insp_${id}`); // Botón de confirmación
+
+            if (porcentajeRetenido > 0) { // Exige describir la incidencia si se retiene dinero
+                notesBox.classList.remove('hidden'); // Muestra campo
+                notesInput.required = true; // Hace obligatorio
+            } else { // Oculta notas cuando la entrega fue limpia y sin daños
+                notesBox.classList.add('hidden'); // Oculta campo
+                notesInput.required = false; // Quita obligatoriedad
+                notesInput.value = ''; // Limpia texto
+            } // Cierra condición de notas
+
+            if (porcentajeRetenido === 0) { // Actualiza color y texto del botón según el dictamen
+                btn.className = 'w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-xl text-sm transition shadow flex items-center justify-center'; // Verde reembolso total
+                btn.innerHTML = `<i class="fa-solid fa-check mr-2"></i> Aprobar & Reembolsar $${formatMXN(montoReembolsar)}`; // Etiqueta reembolso completo
+            } else if (porcentajeRetenido < 100) { // Retención parcial
+                btn.className = 'w-full bg-amber-500 hover:bg-amber-600 text-white font-black py-3.5 rounded-xl text-sm transition shadow flex items-center justify-center'; // Ámbar retención parcial
+                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-2"></i> Retener ${porcentajeRetenido}% ($${formatMXN(montoRetenido)}) & Reembolsar $${formatMXN(montoReembolsar)}`; // Etiqueta mixta
+            } else { // Retención total 100%
+                btn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-black py-3.5 rounded-xl text-sm transition shadow flex items-center justify-center'; // Rojo retención total
+                btn.innerHTML = `<i class="fa-solid fa-ban mr-2"></i> Retener 100% ($${formatMXN(montoRetenido)}) & Cerrar`; // Etiqueta sin reembolso
+            } // Cierra actualización de botón
+        } // Cierra recalcBouncyInspection
+
+        function submitBouncyInspection(id, event) { // Valida que exista explicación escrita cuando se aplica cualquier retención
+            const pct = parseFloat(document.getElementById(`pct_input_${id}`).value) || 0; // Lee porcentaje retenido
+            const notes = document.getElementById(`notes_input_${id}`).value.trim(); // Lee notas
+            if (pct > 0 && !notes) { // Bloquea si hay retención sin motivo
+                event.preventDefault(); // Detiene envío
+                alert('Describe el motivo de la retención (suciedad o daños) antes de confirmar.'); // Alerta
+                return false; // Retorna falso
+            } // Cierra validación
+            return true; // Permite envío
+        } // Cierra submitBouncyInspection
+
+        function toggleRefundFields() { // Adapta los controles visibles en la pestaña 4 según se cambie modelo, fecha o se cancele
+            const action = document.getElementById('refund-action').value; // Acción elegida
+            const fieldCastle = document.getElementById('field-new-castle'); // Campo nuevo modelo
+            const fieldDate = document.getElementById('field-new-date'); // Campo nueva fecha
+            const boxCancel = document.getElementById('box-cancelacion'); // Aviso de cancelación
+            const calcBox = document.getElementById('refund-calc-box'); // Caja comparativa de precios
+
+            if(action === 'cambiar_modelo') { // Muestra selector de modelo y comparativa de tarifas
+                fieldCastle.classList.remove('hidden');
+                fieldDate.classList.add('hidden');
+                boxCancel.classList.add('hidden');
+                calcBox.classList.remove('hidden');
+            } else if(action === 'reagendar') { // Muestra únicamente selector de nueva fecha
+                fieldCastle.classList.add('hidden');
+                fieldDate.classList.remove('hidden');
+                boxCancel.classList.add('hidden');
+                calcBox.classList.add('hidden');
+            } else if(action === 'cancelar') { // Muestra aviso de política estricta sin reembolso
+                fieldCastle.classList.add('hidden');
+                fieldDate.classList.add('hidden');
+                boxCancel.classList.remove('hidden');
+                calcBox.classList.add('hidden');
+            } // Cierra evaluación de acción
+            calcRefund(); // Sincroniza inputs ocultos
+        } // Cierra toggleRefundFields
+
+        function calcRefund() { // Calcula diferencia entre la tarifa original pagada y el nuevo modelo seleccionado
+            const rentalSelect = document.getElementById('refund-rental'); // Selector de renta
+            const original = parseFloat(rentalSelect.options[rentalSelect.selectedIndex].dataset.original) || 0; // Tarifa pagada
+            
+            const newSelect = document.getElementById('new-castle'); // Selector de nuevo modelo
+            const newPrice = parseFloat(newSelect.options[newSelect.selectedIndex].dataset.price) || 0; // Tarifa nueva
+
+            const diff = original - newPrice; // Positivo = reembolso al cliente; Negativo = diferencia a cobrar
+            
+            document.getElementById('lbl-original').innerText = `$${formatMXN(original)}`; // Muestra original
+            document.getElementById('lbl-new').innerText = `$${formatMXN(newPrice)}`; // Muestra nuevo
+            
+            const balanceLbl = document.getElementById('lbl-balance'); // Etiqueta de resultado
+            if(diff > 0) { // Saldo a favor del cliente
+                balanceLbl.innerText = `Reembolso: $${formatMXN(diff)} MXN`;
+                balanceLbl.className = "text-3xl font-black text-emerald-500";
+            } else if(diff < 0) { // Diferencia adicional a cubrir
+                balanceLbl.innerText = `Cobro Adicional: $${formatMXN(Math.abs(diff))} MXN`;
+                balanceLbl.className = "text-3xl font-black text-amber-500";
+            } else { // Sin diferencia monetaria
+                balanceLbl.innerText = "$0.00 MXN";
+                balanceLbl.className = "text-3xl font-black text-blue-500";
+            } // Cierra evaluación de balance
+
+            document.getElementById('input-rental-id').value = rentalSelect.value; // Sincroniza ID renta
+            document.getElementById('input-action').value = document.getElementById('refund-action').value; // Sincroniza acción
+            document.getElementById('input-new-castle').value = newSelect.value; // Sincroniza nuevo modelo
+            document.getElementById('input-new-date').value = document.getElementById('new-date').value; // Sincroniza nueva fecha
+            document.getElementById('input-refund-amount').value = diff; // Sincroniza diferencia
+        } // Cierra calcRefund
+
+        const editModal = document.getElementById('editModal'); // Referencia al modal de edición
+        const editForm = document.getElementById('editForm'); // Referencia al formulario de edición
+
+        function openEditModal(id, name, image, price, dimensions, size, guarantee, usoSalon = 1) { // Precarga datos del brincolín en el modal de edición
+            editForm.action = `/rentas/brincolines/${id}/editar`; // Apunta al endpoint del modelo
+            document.getElementById('editName').value = name; // Rellena nombre
+            document.getElementById('editImage').value = image; // Rellena imagen
+            document.getElementById('editDimensions').value = dimensions; // Rellena medidas
+            document.getElementById('editSize').value = size; // Selecciona tamaño
+            document.getElementById('editPrice').value = price; // Rellena tarifa
+            document.getElementById('editGuarantee').value = guarantee; // Rellena garantía
+            const chkSalon = document.getElementById('editUsoSalon'); // Localiza checkbox interior
+            if (chkSalon) chkSalon.checked = Number(usoSalon) === 1; // Sincroniza estado
+            editModal.classList.remove('hidden'); // Muestra modal
+        } // Cierra openEditModal
+        function closeEditModal() { editModal.classList.add('hidden'); } // Oculta modal de edición
+
+        const deleteModal = document.getElementById('deleteModal'); // Referencia al modal de baja
+        const deleteForm = document.getElementById('deleteForm'); // Referencia al formulario de baja
+
+        function openDeleteModal(id, name, dims) { // Busca otro brincolín disponible de dimensiones similares para sugerirlo como reemplazo
+            deleteForm.action = `/rentas/brincolines/${id}/baja`; // Apunta al endpoint de baja
+            document.getElementById('delete-name').innerText = name; // Muestra nombre del modelo afectado
+            
+            const availableCastles = castlesData.filter(c => c.status === 'disponible' && c.id !== id); // Filtra alternativas operativas
+            let suggestion = availableCastles.find(c => c.size === dims) || availableCastles[0]; // Prioriza coincidencia de tamaño/medidas
+
+            const suggestionBox = document.getElementById('suggestion-box'); // Contenedor de tarjeta sugerida
+            const selectBox = document.getElementById('replacement-select'); // Selector de reemplazo
+
+            if(suggestion) { // Muestra vista previa del reemplazo recomendado y pobla el selector
+                suggestionBox.innerHTML = `
+                    <img src="${suggestion.image}" class="w-16 h-16 rounded-xl object-cover border-2 border-emerald-500/30" onerror="this.src='/img/menu/default.png'">
+                    <div>
+                        <p class="text-base font-bold text-slate-800 dark:text-white">${suggestion.name}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Medidas: ${suggestion.dimensions} ($${formatMXN(suggestion.price)}/día)</p>
+                    </div>
+                `; // Renderiza ficha sugerida
+                
+                selectBox.innerHTML = '<option value="">No reasignar (solo dar de baja)</option>'; // Opción sin reasignación
+                availableCastles.forEach(c => { // Añade todas las alternativas disponibles preseleccionando la sugerida
+                    selectBox.innerHTML += `<option value="${c.id}" ${c.id === suggestion.id ? 'selected' : ''}>${c.name} - $${formatMXN(c.price)}/día</option>`; // Opción
+                }); // Cierra bucle
+            } else { // Informa cuando no existen reemplazos disponibles en inventario
+                suggestionBox.innerHTML = '<p class="text-sm text-amber-500 font-bold">No hay otros brincolines disponibles.</p>'; // Aviso
+                selectBox.innerHTML = '<option value="">No hay brincolines disponibles</option>'; // Opción vacía
+            } // Cierra evaluación de disponibilidad
+
+            deleteModal.classList.remove('hidden'); // Muestra modal de baja
+        } // Cierra openDeleteModal
+        function closeDeleteModal() { deleteModal.classList.add('hidden'); } // Oculta modal de baja
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

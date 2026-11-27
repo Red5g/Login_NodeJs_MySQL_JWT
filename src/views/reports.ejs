@@ -1,0 +1,635 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con Grid, Flexbox y Canvas -->
+<html lang="es" class="min-h-full bg-slate-50 dark:bg-slate-900 transition-colors duration-300"> <!-- Define idioma español y pinta el lienzo completo (incluido el rebote de scroll) con el color del tema activo -->
+<head> <!-- Agrupa metadatos, librerías gráficas, fuentes y configuración visual antes de renderizar -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y símbolos monetarios en reportes y nombres de clientes -->
+    <title>Reportes Financieros — Snacks & More</title> <!-- Identifica el módulo de arqueo y auditoría en la pestaña del navegador -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar tarjetas, tablas y modo oscuro sin compilación previa -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- Provee gráficos interactivos en Canvas para comparar ingresos contra devoluciones -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <!-- Habilita modales de confirmación para reembolsos, cortes semanales y toasts informativos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script> <!-- Permite generar y descargar el reporte financiero en formato PDF directamente desde el navegador -->
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa tipografía legible con distintos grosores para cifras contables -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para métodos de pago, cajas, alertas y exportación -->
+    <script> // Configura tokens de color corporativos y restaura el tema elegido antes del primer pintado
+        tailwind.config = { // Extiende configuración por defecto de Tailwind
+            darkMode: 'class', // Controla modo oscuro mediante clase explícita en <html>
+            theme: { extend: { colors: { brand: { blue: '#0d6efd', dark: '#0f172a', card: '#1e293b' } }, fontFamily: { sans: ['Poppins', 'sans-serif'] } } } // Estandariza paleta y fuente
+        } // Cierra configuración Tailwind
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Respeta preferencia guardada o del sistema operativo para evitar destellos
+            document.documentElement.classList.add('dark'); // Activa modo oscuro
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura ausencia de clase dark
+        } // Cierra evaluación inicial de tema
+    </script> <!-- Cierra script de configuración -->
+    <style> /* Define estilos personalizados de alto contraste para notificaciones toast de SweetAlert2 */
+        .toast-success-custom { background-color: #059669 !important; color: white !important; font-weight: bold; border-radius: 8px; } /* Fondo verde esmeralda para confirmar reembolsos validados */
+        .toast-success-custom .swal2-title { color: white !important; font-size: 14px; } /* Garantiza legibilidad del texto blanco sobre verde */
+        .toast-success-custom .swal2-success-ring { border-color: rgba(255,255,255,0.5) !important; } /* Adapta el anillo animado de éxito al fondo oscuro */
+        .toast-success-custom .swal2-success-line-tip, .toast-success-custom .swal2-success-line-long { background-color: white !important; } /* Pinta la marca de verificación en blanco */
+
+        .toast-info-custom { background-color: #0284c7 !important; color: white !important; font-weight: bold; border-radius: 8px; } /* Fondo azul para avisos de generación de archivos */
+        .toast-info-custom .swal2-title { color: white !important; font-size: 14px; } /* Mantiene contraste alto en el título informativo */
+    </style> <!-- Cierra estilos personalizados -->
+</head> <!-- Cierra cabecera -->
+
+<% // Precalcula formatos monetarios y métricas financieras limpias antes de construir el DOM
+const baseUrl = '/admin/reports'; // Centraliza la ruta base del módulo para evitar repetición en enlaces y formularios
+const fmtMXN = (n) => Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // Formatea cualquier cifra numérica con separador de miles y 2 decimales
+const netSales = (parseFloat(stats.total_sales || 0) - parseFloat(stats.sales_refunds || 0)); // Calcula el ingreso operativo real descontando reembolsos de ventas
+const custodiaActiva = Math.max(0, (parseFloat(stats.deposits_in || 0) - parseFloat(stats.deposits_out || 0) - parseFloat(stats.deposits_retained || 0))); // Calcula saldo neto de garantías vigentes sin permitir negativos
+const cajasDiarias = (typeof dailyCuts !== 'undefined' && Array.isArray(dailyCuts)) ? dailyCuts : []; // Estado de corte diario por caja calculado en el servidor
+const cajasEnTope = cajasDiarias.filter(c => c.atLimit); // Cajas cuyo saldo alcanzó o superó su tope máximo
+const cortesHoy = cajasDiarias.reduce((acc, c) => acc + (c.cutsToday || 0), 0); // Total de cortes diarios ejecutados hoy en todas las cajas
+%> <!-- Cierra bloque de cálculos previos -->
+
+<body class="min-h-screen w-full font-sans text-slate-800 dark:text-slate-200 flex flex-col p-8 bg-slate-50 dark:bg-slate-900 transition-colors duration-300"> <!-- Crece con el contenido (mínimo 100vh) para que el fondo del tema cubra toda la página hasta el final del scroll -->
+
+    <!-- Navbar -->
+    <nav class="flex justify-between items-center mb-6 bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 transition-colors"> <!-- Barra superior con identidad, usuario activo y navegación -->
+        <div class="flex items-center gap-4"> <!-- Agrupa logotipo y título del módulo -->
+            <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16 object-contain bg-white rounded p-1"> <!-- Provee fondo blanco al logo para preservar sus colores en modo oscuro -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4 hidden md:block"> <!-- Separa marca del título operativo en pantallas medianas o mayores -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">FINANZAS</h1> <!-- Identifica el área financiera -->
+                <p class="text-[13px] text-slate-500 dark:text-slate-400 uppercase tracking-wider">Control Financiero & Arqueo de Cajas</p> <!-- Resume la función de auditoría y cortes -->
+            </div> <!-- Cierra bloque de título -->
+        </div> <!-- Cierra bloque izquierdo -->
+        <div class="flex items-center gap-3"> <!-- Agrupa usuario, selector de tema y acción de retorno/salida -->
+            <span class="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-2 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Muestra únicamente el nombre del usuario autenticado -->
+                <i class="fa-solid fa-user-shield mr-2 text-lg"></i> <%= user.name %> <!-- Renderiza el nombre sin exponer el rol -->
+            </span> <!-- Cierra insignia de usuario -->
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition"> <!-- Alterna entre modo claro y oscuro -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Icono dinámico del tema -->
+            </button> <!-- Cierra botón de tema -->
+            <% if(user.role === 'administrador') { %> <!-- Permite al administrador regresar a su panel principal -->
+                <a href="/admin" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-600 transition flex items-center"> <!-- Enlace de retorno -->
+                    <i class="fa-solid fa-house mr-2"></i> Volver al inicio <!-- Etiqueta -->
+                </a> <!-- Cierra enlace -->
+            <% } else { %> <!-- Ofrece cierre de sesión seguro para perfiles no administradores -->
+                <a href="/logout" class="px-5 py-2.5 rounded-lg bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400 font-bold text-sm hover:bg-red-100 dark:hover:bg-red-900/50 transition flex items-center border border-red-200 dark:border-red-900/50"> <!-- Enlace de salida -->
+                    <i class="fa-solid fa-right-from-bracket mr-2"></i> Salir <!-- Etiqueta -->
+                </a> <!-- Cierra enlace -->
+            <% } %> <!-- Cierra condición de navegación -->
+        </div> <!-- Cierra bloque derecho -->
+    </nav> <!-- Cierra barra de navegación -->
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div id="reporte-financiero" class="max-w-7xl mx-auto w-full bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 transition-colors duration-300"> <!-- Delimita el área exportable a PDF con los indicadores y movimientos -->
+        
+        <!-- Header y Botones -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4" id="header-buttons"> <!-- Alinea encabezado descriptivo con controles de exportación -->
+            <div> <!-- Título y descripción -->
+                <h2 class="text-3xl font-black text-slate-900 dark:text-white flex items-center"><i class="fa-solid fa-wallet text-brand-blue mr-3"></i> Control Financiero & Arqueo de Cajas</h2> <!-- Encabezado principal -->
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Administración de cajas independientes por servicio, separación de garantías en custodia y cortes diarios por caja.</p> <!-- Explica las reglas contables aplicadas -->
+            </div> <!-- Cierra bloque izquierdo -->
+            <div class="flex gap-2"> <!-- Agrupa exportación documental y hoja de cálculo -->
+                <button onclick="exportPDF()" class="bg-slate-900 dark:bg-slate-700 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-md transition hover:bg-slate-800 dark:hover:bg-slate-600"><i class="fa-solid fa-file-pdf mr-2"></i> Exportar PDF</button> <!-- Genera documento formal imprimible -->
+                <button onclick="exportExcel()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-md transition hover:bg-emerald-500"><i class="fa-solid fa-file-excel mr-2"></i> Exportar Excel</button> <!-- Descarga tabla de movimientos en CSV compatible con Excel -->
+            </div> <!-- Cierra botones de exportación -->
+        </div> <!-- Cierra cabecera de reporte -->
+
+        <% if (cajasEnTope.length > 0) { %> <!-- Alerta visible cuando alguna caja alcanzó su tope máximo de efectivo -->
+            <div id="alerta-tope" class="mb-6 rounded-2xl border-2 border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-900/30 p-4 flex items-start gap-3" role="alert"> <!-- Banner de alerta de tope -->
+                <div class="w-10 h-10 shrink-0 rounded-full bg-red-500 text-white flex items-center justify-center animate-pulse"><i class="fa-solid fa-triangle-exclamation"></i></div> <!-- Icono de alerta -->
+                <div class="flex-1"> <!-- Texto de la alerta -->
+                    <p class="font-black text-red-700 dark:text-red-300">Tope máximo alcanzado — se requiere corte de caja inmediato</p> <!-- Título -->
+                    <ul class="mt-1 text-sm text-red-700 dark:text-red-300 space-y-0.5"> <!-- Lista de cajas en tope -->
+                        <% cajasEnTope.forEach(c => { %>
+                            <li><i class="fa-solid fa-cash-register mr-1"></i> <strong><%= c.name %></strong>: saldo $<%= fmtMXN(c.balance) %> / tope $<%= fmtMXN(c.tope) %> <a href="#corte-caja-<%= c.id %>" class="underline font-bold ml-1">Ir al corte</a></li>
+                        <% }) %>
+                    </ul> <!-- Cierra lista -->
+                </div> <!-- Cierra texto -->
+            </div> <!-- Cierra banner -->
+        <% } %> <!-- Cierra alerta de tope -->
+
+        <!-- Tarjetas de Estadísticas -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8"> <!-- Presenta los 4 indicadores clave de desempeño financiero en paralelo -->
+            <div class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm"> <!-- KPI 1: Ventas netas -->
+                <div class="flex justify-between items-start mb-2"> <!-- Alinea etiqueta e icono -->
+                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ventas Netas Totales</p> <!-- Título KPI -->
+                    <div class="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-500/20 text-brand-blue dark:text-blue-400 flex items-center justify-center"><i class="fa-solid fa-money-bill"></i></div> <!-- Insignia visual -->
+                </div> <!-- Cierra cabecera KPI -->
+                <p class="text-2xl font-black text-slate-900 dark:text-white">$<%= fmtMXN(netSales) %></p> <!-- Muestra ingresos reales descontando devoluciones -->
+                <p class="text-[10px] text-emerald-500 font-bold mt-1"><i class="fa-solid fa-shield-halved mr-1"></i> Ingresos operativos reales</p> <!-- Nota aclaratoria -->
+            </div> <!-- Cierra tarjeta KPI 1 -->
+            <div class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm"> <!-- KPI 2: Garantías en custodia -->
+                <div class="flex justify-between items-start mb-2"> <!-- Alinea etiqueta e icono -->
+                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Garantías en Custodia</p> <!-- Título KPI -->
+                    <div class="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i class="fa-solid fa-vault"></i></div> <!-- Icono de bóveda -->
+                </div> <!-- Cierra cabecera KPI -->
+                <p class="text-2xl font-black text-amber-500">$<%= fmtMXN(custodiaActiva) %></p> <!-- Separa depósitos reembolsables para no confundirlos con utilidad -->
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">Depósitos pendientes de cierre</p> <!-- Nota aclaratoria -->
+            </div> <!-- Cierra tarjeta KPI 2 -->
+            <div class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm"> <!-- KPI 3: Devoluciones -->
+                <div class="flex justify-between items-start mb-2"> <!-- Alinea etiqueta e icono -->
+                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Devoluciones / Reembolsos</p> <!-- Título KPI -->
+                    <div class="w-8 h-8 rounded-full bg-red-100 dark:bg-red-500/20 text-red-500 dark:text-red-400 flex items-center justify-center"><i class="fa-solid fa-hand-holding-dollar"></i></div> <!-- Icono de reembolso -->
+                </div> <!-- Cierra cabecera KPI -->
+                <p class="text-2xl font-black text-red-500">$<%= fmtMXN(stats.total_refunds) %></p> <!-- Total de salidas por reembolso o devolución de garantía -->
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1">Regla Mismo Medio</p> <!-- Recuerda política de reembolso por el mismo método de cobro -->
+            </div> <!-- Cierra tarjeta KPI 3 -->
+            <div class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm"> <!-- KPI 4: Estado de cortes diarios -->
+                <div class="flex justify-between items-start mb-2"> <!-- Alinea etiqueta e icono -->
+                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Estatus Corte Diario</p> <!-- Título KPI -->
+                    <div class="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></div> <!-- Icono calendario -->
+                </div> <!-- Cierra cabecera KPI -->
+                <% if (cajasEnTope.length > 0) { %> <!-- Resalta en rojo cuando hay cajas que requieren corte inmediato -->
+                    <p class="text-xl font-black text-red-500"><%= cajasEnTope.length %> <%= cajasEnTope.length === 1 ? 'caja en tope' : 'cajas en tope' %></p> <!-- Cajas que requieren corte -->
+                <% } else { %>
+                    <p class="text-xl font-black text-emerald-500">Cajas en rango</p> <!-- Ninguna caja supera su tope -->
+                <% } %>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-1"><i class="fa-solid fa-clock mr-1"></i> Cortes realizados hoy: <%= cortesHoy %></p> <!-- Total de cortes diarios del día -->
+            </div> <!-- Cierra tarjeta KPI 4 -->
+        </div> <!-- Cierra rejilla de KPIs -->
+
+        <!-- Cortes Financieros Diarios por Caja -->
+        <div class="mb-8" id="cortes-diarios"> <!-- Corte diario independiente para Caja Snacks, Caja Eventos y Caja Brincolines -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-2 mb-4"> <!-- Título de sección y responsable -->
+                <div> <!-- Título y descripción -->
+                    <h3 class="font-black text-lg text-slate-800 dark:text-white flex items-center"><i class="fa-solid fa-file-invoice-dollar text-amber-500 mr-2"></i> Cortes Financieros Diarios por Caja</h3> <!-- Encabezado -->
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Saldo en efectivo = base del día (Monto Inicial de Rota Caja, o Fondo Fijo después de un corte) + ingresos netos en efectivo desde el último corte. El corte retira todo lo que exceda el Fondo Fijo y deja exactamente $<%= fmtMXN(cajasDiarias.length ? cajasDiarias[0].fondoFijo : 5000) %> en caja.</p> <!-- Regla de cálculo -->
+                </div> <!-- Cierra bloque izquierdo -->
+                <span class="text-[10px] font-bold text-slate-400 uppercase whitespace-nowrap">Responsable: <span class="text-slate-700 dark:text-slate-300 normal-case"><%= user.name %></span></span> <!-- Usuario que ejecutará los cortes -->
+            </div> <!-- Cierra cabecera de sección -->
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6"> <!-- Una tarjeta por caja -->
+                <% cajasDiarias.forEach(c => { %> <!-- Recorre el estado diario de cada caja -->
+                    <div id="corte-caja-<%= c.id %>" class="p-5 rounded-2xl shadow-sm border-2 <%= c.atLimit ? 'border-red-400 dark:border-red-700 bg-red-50/60 dark:bg-red-900/20' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50' %>"> <!-- Tarjeta roja si la caja alcanzó el tope -->
+                        <div class="flex justify-between items-start mb-3"> <!-- Nombre e indicador -->
+                            <p class="font-black text-slate-800 dark:text-white flex items-center"><i class="fa-solid fa-cash-register text-brand-blue mr-2"></i> <%= c.name %></p> <!-- Nombre de la caja -->
+                            <% if (c.atLimit) { %>
+                                <span class="bg-red-500 text-white text-[9px] font-black px-2 py-1 rounded animate-pulse"><i class="fa-solid fa-triangle-exclamation mr-1"></i> TOPE ALCANZADO</span> <!-- Insignia de alerta -->
+                            <% } else { %>
+                                <span class="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 text-[9px] font-bold px-2 py-1 rounded">EN RANGO</span> <!-- Insignia normal -->
+                            <% } %>
+                        </div> <!-- Cierra cabecera de tarjeta -->
+
+                        <div class="space-y-2 text-sm"> <!-- Desglose del saldo -->
+                            <div class="flex justify-between text-slate-600 dark:text-slate-300"> <!-- Monto inicial -->
+                                <span><%= c.fondoSource === 'post_corte' ? 'Base tras corte' : 'Monto Inicial' %> <span class="text-[9px] uppercase font-bold text-slate-400">(<%= c.fondoSource === 'asignacion' ? 'Rota Caja' : 'Fondo fijo' %>)</span>:</span>
+                                <span class="font-bold text-slate-800 dark:text-white">$<%= fmtMXN(c.fondo) %></span>
+                            </div>
+                            <div class="flex justify-between text-slate-600 dark:text-slate-300"> <!-- Ingresos en efectivo -->
+                                <span>+ Ingresos en efectivo:</span>
+                                <span class="font-bold text-emerald-500">$<%= fmtMXN(c.cashSales) %></span>
+                            </div>
+                            <div class="flex justify-between text-slate-600 dark:text-slate-300"> <!-- Reembolsos en efectivo -->
+                                <span>− Reembolsos en efectivo:</span>
+                                <span class="font-bold text-red-500">-$<%= fmtMXN(c.cashRefunds) %></span>
+                            </div>
+                            <div class="flex justify-between text-base font-black border-t border-slate-200 dark:border-slate-700 pt-2"> <!-- Saldo acumulado -->
+                                <span class="text-slate-800 dark:text-white">Saldo en Caja:</span>
+                                <span class="<%= c.atLimit ? 'text-red-500' : 'text-brand-blue' %>">$<%= fmtMXN(c.balance) %></span>
+                            </div>
+                        </div> <!-- Cierra desglose -->
+
+                        <div class="mt-3"> <!-- Barra de avance contra el tope -->
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                <span>Tope máximo: $<%= fmtMXN(c.tope) %></span>
+                                <span><%= c.percent %>%</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                <div class="h-2 rounded-full <%= c.atLimit ? 'bg-red-500' : (c.percent >= 80 ? 'bg-amber-500' : 'bg-emerald-500') %>" data-pct="<%= c.percent %>"></div>
+                            </div>
+                            <% if (c.fondoExceedsTope) { %> <!-- Advierte configuración inconsistente: el fondo por sí solo ya rebasa el tope -->
+                                <p class="text-[10px] text-red-600 dark:text-red-400 font-bold mt-1"><i class="fa-solid fa-circle-info mr-1"></i> El Monto Inicial asignado ya iguala o supera el tope de esta caja.</p>
+                            <% } %>
+                        </div> <!-- Cierra barra de avance -->
+
+                        <div class="mt-3 text-[10px] text-slate-500 dark:text-slate-400 space-y-0.5"> <!-- Información complementaria -->
+                            <p><i class="fa-solid fa-credit-card mr-1"></i> Tarjeta/transferencia (no suma al efectivo): $<%= fmtMXN(c.nonCashNet) %></p>
+                            <p><i class="fa-solid fa-scissors mr-1"></i> Cortes hoy: <%= c.cutsToday %> · Retirado hoy: $<%= fmtMXN(c.withdrawnToday) %></p>
+                        </div> <!-- Cierra información complementaria -->
+
+                        <form action="<%= baseUrl %>/close-day" method="POST" class="daily-cut-actions mt-4"> <!-- Ejecuta el corte diario de esta caja -->
+                            <input type="hidden" name="register_id" value="<%= c.id %>"> <!-- Caja a cortar -->
+                            <input type="hidden" name="return_register" value="<%= activeRegister %>"> <!-- Conserva la pestaña activa al regresar -->
+                            <% if (c.retiroDisponible > 0) { %>
+                                <button type="button" onclick="confirmCloseDay(this.closest('form'))" data-name="<%= c.name %>" data-retiro="<%= fmtMXN(c.retiroDisponible) %>" data-fondo="<%= fmtMXN(c.fondoFijo) %>" data-saldo="<%= fmtMXN(c.balance) %>" class="w-full <%= c.atLimit ? 'bg-red-500 hover:bg-red-600' : 'bg-amber-500 hover:bg-amber-600' %> text-white font-bold py-2.5 rounded-xl transition shadow-md flex justify-center items-center text-sm"> <!-- Exige confirmación antes de registrar el retiro -->
+                                    <i class="fa-solid fa-lock mr-2"></i> <%= c.atLimit ? 'Corte Inmediato' : 'Ejecutar Corte Diario' %> <!-- Etiqueta -->
+                                </button>
+                            <% } else { %>
+                                <button type="button" disabled class="w-full bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 font-bold py-2.5 rounded-xl flex justify-center items-center text-sm cursor-not-allowed"> <!-- Sin efectivo por retirar -->
+                                    <i class="fa-solid fa-check mr-2"></i> Sin excedente por retirar
+                                </button>
+                            <% } %>
+                        </form> <!-- Cierra formulario de corte -->
+                    </div> <!-- Cierra tarjeta de caja -->
+                <% }) %> <!-- Cierra iteración de cajas -->
+                <% if (cajasDiarias.length === 0) { %>
+                    <p class="text-sm text-slate-400 dark:text-slate-500 md:col-span-3 text-center py-4">No fue posible calcular el estado diario de las cajas.</p> <!-- Aviso si falla la consulta -->
+                <% } %>
+            </div> <!-- Cierra rejilla de cajas -->
+        </div> <!-- Cierra sección de cortes diarios -->
+
+        <!-- Pestañas de Cajas -->
+        <div class="bg-slate-100 dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-700 flex gap-2 mb-6 overflow-x-auto" id="tabs-cajas"> <!-- Permite segmentar el arqueo global o por cada caja operativa -->
+            <a href="<%= baseUrl %>?register=global" class="px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap <%= activeRegister === 'global' ? 'bg-brand-blue text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700' %>"><i class="fa-solid fa-globe mr-2"></i> Vista Consolidada</a> <!-- Muestra la suma de todas las cajas -->
+            <% registers.forEach(r => { %> <!-- Genera una pestaña por cada caja registrada en base de datos -->
+                <a href="<%= baseUrl %>?register=<%= r.id %>" class="px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap <%= activeRegister == r.id ? 'bg-brand-blue text-white shadow' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700' %>"><i class="fa-solid fa-cash-register mr-2"></i> <%= r.name %></a> <!-- Filtra movimientos y balance de la caja seleccionada -->
+            <% }) %> <!-- Cierra iteración de cajas -->
+        </div> <!-- Cierra pestañas -->
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8"> <!-- Divide la vista en bitácora detallada (2/3) y panel de cierre/gráfica (1/3) -->
+            
+            <!-- Tabla de Transacciones -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden"> <!-- Contenedor principal de auditoría de movimientos -->
+                <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50 dark:bg-slate-900/50"> <!-- Cabecera con título y filtro rápido -->
+                    <div> <!-- Título y subtítulo -->
+                        <h3 class="font-black text-lg text-slate-800 dark:text-white flex items-center"><i class="fa-solid fa-list-ul text-brand-blue mr-2"></i> Registro de Transacciones & Cobros</h3> <!-- Encabezado de tabla -->
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Auditoría detallada de ventas, garantías en custodia, retenciones y reembolsos.</p> <!-- Descripción -->
+                    </div> <!-- Cierra bloque izquierdo -->
+                    <input type="text" id="searchTx" onkeyup="filterTransactions()" placeholder="Buscar folio o cliente..." class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-brand-blue"> <!-- Filtra filas al instante por folio, cliente o método -->
+                </div> <!-- Cierra cabecera de tabla -->
+                
+                <div class="overflow-x-auto"> <!-- Garantiza desplazamiento horizontal en pantallas estrechas sin deformar columnas -->
+                    <table class="w-full text-left text-sm" id="transactionsTable"> <!-- Tabla auditada y exportable a Excel -->
+                        <thead class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase text-slate-400 dark:text-slate-500 font-bold"> <!-- Encabezados de columna -->
+                            <tr> <!-- Fila de títulos -->
+                                <th class="px-5 py-3">Folio / Fecha</th> <!-- Identificador único y marca temporal -->
+                                <th class="px-5 py-3">Caja / Módulo</th> <!-- Origen operativo del movimiento -->
+                                <th class="px-5 py-3">Cliente</th> <!-- Titular y notas de referencia -->
+                                <th class="px-5 py-3">Método de Pago</th> <!-- Medio financiero utilizado -->
+                                <th class="px-5 py-3">Monto / Concepto</th> <!-- Importe y clasificación contable -->
+                                <th class="px-5 py-3 text-right">Estado / Acción</th> <!-- Estatus actual y botón de devolución si aplica -->
+                            </tr> <!-- Cierra fila de encabezados -->
+                        </thead> <!-- Cierra thead -->
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700"> <!-- Cuerpo de movimientos -->
+                            <% transactions.forEach(t => { // Evalúa cada transacción y determina si el servicio ya fue ejecutado para bloquear reembolsos improcedentes
+                                const isExecuted = (t.concept === 'INGRESO_VENTA') && ( // Impide reembolsar ventas cuyo evento ya concluyó o cuyo mobiliario ya salió a ruta
+                                    ['finalizado'].includes(t.event_status) || // Evento concluido
+                                    ['instalado', 'pendiente_recoleccion', 'recogido', 'con_danos'].includes(t.rental_status) // Renta ya entregada o en curso
+                                ); // Cierra validación de ejecución
+                            %> <!-- Cierra lógica por fila -->
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition"> <!-- Resalta fila al pasar el cursor -->
+                                    <td class="px-5 py-3"> <!-- Columna folio y fecha -->
+                                        <p class="font-bold text-slate-800 dark:text-slate-200">Fol-<%= t.id %></p> <!-- Prefijo estándar de folio -->
+                                        <p class="text-[10px] text-slate-400 dark:text-slate-500"><%= new Date(t.created_at).toLocaleString('es-MX') %></p> <!-- Fecha y hora en formato local mexicano -->
+                                    </td> <!-- Cierra celda folio -->
+                                    <td class="px-5 py-3"> <!-- Columna caja -->
+                                        <span class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-1 rounded text-[10px] font-bold"><%= t.register_name %></span> <!-- Nombre de la caja registradora -->
+                                    </td> <!-- Cierra celda caja -->
+                                    <td class="px-5 py-3"> <!-- Columna cliente -->
+                                        <p class="font-bold text-slate-700 dark:text-slate-300"><%= t.client_name %></p> <!-- Nombre del cliente -->
+                                        <% if (t.notes) { %> <!-- Muestra observaciones adicionales solo cuando existen -->
+                                            <p class="text-[10px] text-slate-400"><%= t.notes %></p> <!-- Detalle o justificación -->
+                                        <% } %> <!-- Cierra condición de notas -->
+                                    </td> <!-- Cierra celda cliente -->
+                                    <td class="px-5 py-3"> <!-- Columna método de pago -->
+                                        <span class="flex items-center font-bold text-xs capitalize text-slate-700 dark:text-slate-300"> <!-- Icono diferenciado por medio de pago -->
+                                            <% if(t.method === 'efectivo') { %><i class="fa-solid fa-money-bill text-emerald-500 mr-2"></i> <!-- Billete verde para efectivo -->
+                                            <% } else if(t.method === 'tarjeta') { %><i class="fa-solid fa-credit-card text-blue-500 mr-2"></i> <!-- Tarjeta azul para terminal -->
+                                            <% } else { %><i class="fa-solid fa-building-columns text-purple-500 mr-2"></i><% } %> <!-- Banco morado para transferencia -->
+                                            <%= t.method %> <!-- Nombre del método -->
+                                        </span> <!-- Cierra etiqueta de método -->
+                                    </td> <!-- Cierra celda método -->
+                                    <td class="px-5 py-3 font-black <%= t.type === 'devolucion' ? 'text-red-500' : (t.concept === 'DEPOSITO_GARANTIA' ? 'text-amber-500' : 'text-slate-800 dark:text-slate-200') %>"> <!-- Colorea importe según sea salida (-), garantía (ámbar) o ingreso -->
+                                        <%= t.type === 'devolucion' ? '-' : '' %>$<%= fmtMXN(t.amount) %> <!-- Antepone signo negativo en devoluciones -->
+                                        <span class="block text-[9px] font-semibold uppercase text-slate-400"> <!-- Traduce códigos internos de concepto a etiquetas contables claras -->
+                                            <%= t.concept === 'DEPOSITO_GARANTIA' ? 'Garantía en Custodia'
+                                                : t.concept === 'DEVOLUCION_GARANTIA' ? 'Devolución Garantía'
+                                                : t.concept === 'RETENCION_GARANTIA' ? 'Retención Operativa'
+                                                : t.concept === 'REEMBOLSO_VENTA' ? 'Reembolso Renta'
+                                                : 'Ingreso Venta' %> <!-- Etiqueta legible -->
+                                        </span> <!-- Cierra subtítulo de concepto -->
+                                    </td> <!-- Cierra celda monto -->
+                                    <td class="px-5 py-3 text-right"> <!-- Columna estado y acción -->
+                                        <% if(t.type !== 'devolucion') { %> <!-- Muestra estado completado y botón de reembolso solo si es un cobro elegible -->
+                                            <div class="flex items-center justify-end gap-2"> <!-- Alinea insignia y botón -->
+                                                <span class="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 px-2 py-1 rounded text-[10px] font-bold border border-emerald-100 dark:border-emerald-800">Completado</span> <!-- Estado exitoso -->
+                                                <% if (t.fully_retained) { %> <!-- Depósito en garantía retenido al 100%: ya liquidado, sin opción de devolución -->
+                                                    <span class="bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 px-2 py-1 rounded text-[10px] font-bold border border-amber-100 dark:border-amber-800" title="Garantía retenida en su totalidad por daños o penalización"><i class="fa-solid fa-lock mr-1"></i> Retenido 100%</span> <!-- Insignia de garantía liquidada -->
+                                                <% } else if (!t.already_refunded && !isExecuted) { %> <!-- Habilita devolución únicamente si no ha sido devuelta ni ejecutada -->
+                                                    <form action="<%= baseUrl %>/refund/<%= t.id %>" method="POST"> <!-- Formulario apuntando al endpoint de reembolso -->
+                                                        <button type="button" onclick="openRefundModal(this.closest('form'), '<%= t.id %>', '<%= t.client_name.replace(/'/g, "\\'") %>', '<%= fmtMXN(t.amount) %>', '<%= t.method %>')" class="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-400 hover:text-red-500 transition" title="Solicitar Devolución"> <!-- Abre modal de auditoría antes de autorizar salida de dinero -->
+                                                            <i class="fa-solid fa-arrow-rotate-left text-[10px]"></i> <!-- Icono de reversión -->
+                                                        </button> <!-- Cierra botón -->
+                                                    </form> <!-- Cierra formulario -->
+                                                <% } %> <!-- Cierra condición de elegibilidad -->
+                                            </div> <!-- Cierra grupo de acciones -->
+                                        <% } else { %> <!-- Muestra insignia roja cuando el movimiento ya es una devolución -->
+                                            <span class="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-1 rounded text-[10px] font-bold border border-red-100 dark:border-red-800"><i class="fa-solid fa-arrow-rotate-left mr-1"></i> Devuelto</span> <!-- Marca de movimiento devuelto -->
+                                        <% } %> <!-- Cierra bifurcación de tipo -->
+                                    </td> <!-- Cierra celda estado -->
+                                </tr> <!-- Cierra fila de transacción -->
+                            <% }) %> <!-- Finaliza iteración de transacciones -->
+                            <% if(transactions.length === 0) { %> <!-- Muestra aviso cuando la caja filtrada aún no tiene movimientos -->
+                                <tr><td colspan="6" class="text-center py-8 text-slate-400 dark:text-slate-500">No hay transacciones registradas en esta caja.</td></tr> <!-- Fila vacía -->
+                            <% } %> <!-- Cierra validación de lista vacía -->
+                        </tbody> <!-- Cierra tbody -->
+                    </table> <!-- Cierra tabla -->
+                </div> <!-- Cierra contenedor responsivo -->
+            </div> <!-- Cierra columna izquierda -->
+
+            <!-- Columna Derecha: Corte y Gráfica -->
+            <div class="space-y-6"> <!-- Apila verticalmente el resumen de cierre semanal y la gráfica comparativa -->
+                
+                <!-- Corte de Caja -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700"> <!-- Tarjeta de arqueo y cierre semanal -->
+                    <div class="flex justify-between items-start mb-4"> <!-- Alinea título e indicador de alcance -->
+                        <div> <!-- Título y subtítulo -->
+                            <h3 class="font-black text-slate-800 dark:text-white flex items-center"><i class="fa-solid fa-file-invoice-dollar text-amber-500 mr-2"></i> Resumen de Arqueo </h3> <!-- Encabezado -->
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400">Acumulado histórico de <%= activeRegister === 'global' ? 'todas las cajas (vista consolidada)' : 'la caja seleccionada en la pestaña' %>. Los cortes se ejecutan por caja en la sección de cortes diarios.</p> <!-- Subtítulo -->
+                        </div> <!-- Cierra bloque izquierdo -->
+                        <span class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[9px] font-bold px-2 py-1 rounded"><% const cajaActiva = registers.find(r => String(r.id) === String(activeRegister)); %><%= activeRegister === 'global' ? 'GLOBAL' : (cajaActiva ? cajaActiva.name.toUpperCase() : 'CAJA ESPECÍFICA') %></span> <!-- Indica si el corte abarca vista global o caja individual -->
+                    </div> <!-- Cierra cabecera de corte -->
+                    
+                    <div class="space-y-3 text-sm mb-6"> <!-- Desglose contable previo al cierre -->
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"> <!-- Fila ingresos brutos -->
+                            <span>Ingresos Operativos Brutos:</span> <!-- Concepto -->
+                            <span class="font-bold text-slate-800 dark:text-white">$<%= fmtMXN(stats.total_sales) %></span> <!-- Cifra bruta -->
+                        </div> <!-- Cierra fila -->
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"> <!-- Fila garantías -->
+                            <span>Garantías en Custodia (Saldo):</span> <!-- Concepto -->
+                            <span class="font-bold text-amber-500">$<%= fmtMXN(custodiaActiva) %></span> <!-- Saldo retenido temporalmente -->
+                        </div> <!-- Cierra fila -->
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"> <!-- Fila retenciones -->
+                            <span>Retenciones por Daños/Limpieza:</span> <!-- Concepto -->
+                            <span class="font-bold text-emerald-500">$<%= fmtMXN(stats.deposits_retained) %></span> <!-- Garantías retenidas aplicadas como ingreso -->
+                        </div> <!-- Cierra fila -->
+                        <div class="flex justify-between text-red-500 font-bold border-t border-slate-100 dark:border-slate-700 pt-3"> <!-- Fila devoluciones -->
+                            <span>Total Devoluciones / Reembolsos:</span> <!-- Concepto -->
+                            <span>-$<%= fmtMXN(stats.total_refunds) %></span> <!-- Total egresado -->
+                        </div> <!-- Cierra fila -->
+                        <div class="flex justify-between text-lg font-black border-t border-slate-100 dark:border-slate-700 pt-3"> <!-- Fila balance neto -->
+                            <span class="text-slate-800 dark:text-white">Balance Neto Ventas:</span> <!-- Concepto -->
+                            <span class="text-brand-blue">$<%= fmtMXN(netSales) %></span> <!-- Resultado neto final -->
+                        </div> <!-- Cierra fila -->
+                    </div> <!-- Cierra desglose -->
+
+                    <div class="mb-4"> <!-- Identifica al usuario que ejecuta el arqueo semanal -->
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">Responsable de Caja que Cierra</label> <!-- Etiqueta de auditoría -->
+                        <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 rounded-lg text-sm font-bold text-slate-700 dark:text-slate-300 mt-1"><%= user.name %></div> <!-- Muestra únicamente el nombre del responsable autenticado -->
+                    </div> <!-- Cierra bloque de responsable -->
+
+                    <a href="#cortes-diarios" class="daily-cut-actions w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl transition shadow-md flex justify-center items-center"> <!-- Lleva a los cortes diarios por caja -->
+                        <i class="fa-solid fa-lock mr-2"></i> Ir a Cortes Diarios por Caja <!-- Etiqueta -->
+                    </a> <!-- Cierra enlace -->
+                </div> <!-- Cierra tarjeta de corte -->
+
+                <!-- Gráfica -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700" id="grafica-container"> <!-- Tarjeta de comparación visual -->
+                    <h3 class="font-black text-slate-800 dark:text-white mb-4 flex items-center"><i class="fa-solid fa-chart-column text-brand-blue mr-2"></i> Ingresos vs Devoluciones</h3> <!-- Título de gráfica -->
+                    <canvas id="financeChart" height="200"></canvas> <!-- Lienzo donde Chart.js dibuja las barras comparativas -->
+                </div> <!-- Cierra tarjeta de gráfica -->
+                
+            </div> <!-- Cierra columna derecha -->
+        </div> <!-- Cierra rejilla principal -->
+    </div> <!-- Cierra contenedor de reporte -->
+
+    <script> // Lógica de tema, cálculo de semana, filtrado, reembolsos, exportación y gráfica
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón alternador de tema
+        const themeIcon = document.getElementById('theme-icon'); // Icono indicador
+        
+        if (document.documentElement.classList.contains('dark')) { // Sincroniza icono inicial si la página cargó en modo oscuro
+            themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia luna por sol
+            themeIcon.classList.add('text-yellow-400'); // Destaca sol en amarillo
+        } // Cierra sincronización inicial
+
+        themeToggleBtn.addEventListener('click', () => { // Alterna y guarda preferencia visual en localStorage
+            document.documentElement.classList.toggle('dark'); // Invierte clase dark en raíz
+            if (document.documentElement.classList.contains('dark')) { // Rama oscura
+                localStorage.setItem('theme', 'dark'); // Persiste modo oscuro
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Muestra sol
+                themeIcon.classList.add('text-yellow-400'); // Aplica amarillo
+            } else { // Rama clara
+                localStorage.setItem('theme', 'light'); // Persiste modo claro
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Muestra luna
+                themeIcon.classList.remove('text-yellow-400'); // Retira amarillo
+            } // Cierra bifurcación
+        }); // Cierra listener de tema
+
+        document.addEventListener('DOMContentLoaded', () => { // Muestra el resultado del corte diario o la alerta de tope máximo al cargar
+            document.querySelectorAll('[data-pct]').forEach(el => { el.style.width = Math.min(100, Number(el.dataset.pct) || 0) + '%'; }); // Dibuja el avance de cada caja contra su tope
+            const params = new URLSearchParams(window.location.search); // Lee el estado devuelto por el servidor
+            const estado = params.get('estado'); // Resultado del último corte
+            const cajaCard = document.getElementById('corte-caja-' + Number(params.get('caja'))); // Tarjeta de la caja involucrada
+            const cajaNombre = cajaCard ? cajaCard.querySelector('p').textContent.trim() : 'la caja'; // Nombre legible de la caja
+            const limpiarEstado = () => { // Quita el estado de la URL para no repetir el aviso al recargar
+                params.delete('estado'); params.delete('caja'); params.delete('retiro');
+                const qs = params.toString();
+                history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : ''));
+            };
+
+            if (estado === 'corte-realizado') { // Confirma el retiro registrado
+                const retiro = Number(params.get('retiro') || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                Swal.fire({ toast: true, position: 'top', icon: 'success', title: `Corte diario de ${cajaNombre} registrado: retiro de $${retiro}. Fondo fijo restablecido en caja.`, showConfirmButton: false, timer: 5000, customClass: { popup: 'toast-success-custom' } });
+                limpiarEstado();
+            } else if (estado === 'corte-sin-excedente') { // No había efectivo por encima del fondo
+                Swal.fire('Sin excedente', `${cajaNombre} no tiene efectivo por encima del Fondo Fijo; no hay nada que retirar.`, 'info');
+                limpiarEstado();
+            } else if (estado === 'corte-error') { // Error al calcular o guardar el corte
+                Swal.fire('Error', 'No se pudo registrar el corte diario. Intenta nuevamente.', 'error');
+                limpiarEstado();
+            } else if (document.getElementById('alerta-tope')) { // Avisa de cajas que llegaron a su tope máximo
+                Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'Una o más cajas alcanzaron su tope máximo. Realiza el corte de caja inmediato.', showConfirmButton: false, timer: 6000 });
+            }
+        }); // Cierra avisos de corte diario
+
+        function filterTransactions() { // Filtra filas de la tabla en tiempo real sin consultar nuevamente al servidor
+            const q = (document.getElementById('searchTx')?.value || '').toLowerCase(); // Normaliza término buscado
+            document.querySelectorAll('#transactionsTable tbody tr').forEach(tr => { // Recorre cada movimiento
+                tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none'; // Muestra u oculta según coincidencia textual
+            }); // Cierra iteración de filas
+        } // Cierra buscador de tabla
+
+        function openRefundModal(formElement, txId, client, amountFormatted, method) { // Exige justificación auditada y valida devolución por el mismo método de pago
+            let refundMethodText = method.toUpperCase(); // Normaliza nombre del método
+            if(method === 'tarjeta') refundMethodText = 'TARJETA DE CRÉDITO/DEBIDO'; // Detalla medio electrónico
+
+            Swal.fire({ // Abre diálogo de autorización de reembolso
+                title: `<div class="flex items-center text-red-500 text-lg font-black"><i class="fa-solid fa-arrow-rotate-left mr-2"></i> Procesar Devolución / Reembolso</div>`, // Título de advertencia
+                html: `
+                    <div class="text-left text-sm mt-4 space-y-4 font-sans">
+                        <div class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-2">
+                            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Folio Transacción:</span><span class="font-bold text-slate-800 dark:text-white">Fol-${txId}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Cliente:</span><span class="font-bold text-slate-800 dark:text-white">${client}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Monto a Devolver:</span><span class="font-bold text-slate-800 dark:text-white">$${amountFormatted} MXN</span></div>
+                        </div>
+                        
+                        <div class="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-amber-800 dark:text-amber-400">
+                            <p class="font-bold mb-1 text-xs"><i class="fa-solid fa-lock mr-1"></i> Vía de Reembolso Requerida:</p>
+                            <p class="text-xs">El reembolso se abonará EXCLUSIVAMENTE a: <strong class="uppercase">${refundMethodText}</strong></p>
+                        </div>
+                        
+                        <div>
+                            <label class="font-bold text-slate-700 dark:text-slate-300 text-xs mb-1 block">Motivo o Justificación de la Devolución</label>
+                            <textarea id="refundReason" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 dark:text-white" rows="3" placeholder="Ej. Reembolso de garantía / cancelación acordada..."></textarea>
+                        </div>
+                    </div>
+                `, // Resume datos de la operación y captura motivo obligatorio
+                showCancelButton: true, // Permite cancelar
+                confirmButtonColor: '#e11d48', // Rojo de acción crítica
+                cancelButtonColor: '#f8fafc', // Neutro claro
+                confirmButtonText: 'Aprobar & Entregar Reembolso', // Confirma operación
+                cancelButtonText: '<span class="text-slate-700 font-bold">Cancelar</span>', // Cancela operación
+                customClass: { // Estiliza botones y bordes del modal
+                    popup: 'rounded-2xl dark:bg-slate-900',
+                    confirmButton: 'rounded-lg font-bold shadow-md',
+                    cancelButton: 'rounded-lg border border-slate-300 hover:bg-slate-100 dark:border-slate-600'
+                }, // Cierra clases personalizadas
+                preConfirm: () => { // Impide aprobar salidas de dinero sin justificación escrita
+                    const reason = document.getElementById('refundReason').value; // Lee motivo ingresado
+                    if (!reason) { // Valida campo no vacío
+                        Swal.showValidationMessage('Por favor, ingresa el motivo de la devolución'); // Muestra mensaje de validación
+                    } // Cierra validación
+                    return { reason: reason }; // Devuelve motivo al resolver
+                } // Cierra preConfirm
+            }).then((result) => { // Envía solicitud de reembolso al backend tras aprobación
+                if (result.isConfirmed) { // Verifica confirmación
+                    fetch(formElement.action, { // Envía petición asíncrona
+                        method: 'POST', // Método POST
+                        headers: { 'Content-Type': 'application/json' }, // Cuerpo JSON
+                        body: JSON.stringify({ reason: result.value.reason }) // Adjunta justificación para bitácora
+                    }) // Cierra fetch
+                    .then(async res => { // Procesa respuesta del servidor
+                        const data = await res.json().catch(() => ({})); // Parsea JSON de forma segura
+                        if(res.ok) { // Confirma reembolso exitoso con toast de 4 segundos y recarga saldos
+                            Swal.fire({ // Notificación superior
+                                toast: true, position: 'top', icon: 'success', // Toast centrado arriba
+                                title: `Reembolso de $${amountFormatted} entregado en ${refundMethodText} (Validado)`, // Mensaje de confirmación
+                                showConfirmButton: false, timer: 4000, // Cierra automáticamente a los 4 segundos
+                                customClass: { popup: 'toast-success-custom' } // Aplica estilo verde de alto contraste
+                            }).then(() => window.location.reload()); // Recarga para reflejar nuevos totales
+                        } else { // Informa si el servidor bloqueó la operación
+                            Swal.fire('Operación Bloqueada', data.error || 'No se pudo procesar la devolución', 'error'); // Alerta de rechazo
+                        } // Cierra evaluación res.ok
+                    }); // Cierra promesa fetch
+                } // Cierra validación isConfirmed
+            }); // Cierra promesa Swal
+        } // Cierra función de modal de reembolso
+
+        function escapeHTML(str) { // Evita inyectar HTML al mostrar datos dentro del modal
+            const div = document.createElement('div'); div.textContent = String(str ?? ''); return div.innerHTML;
+        } // Cierra escape
+
+        function confirmCloseDay(formElement) { // Protege el corte diario de una caja contra clics accidentales
+            const d = formElement.querySelector('button').dataset; // Datos de la caja precalculados por el servidor
+            Swal.fire({ // Solicita confirmación mostrando el retiro y el fondo que permanece
+                title: `¿Ejecutar corte diario de ${escapeHTML(d.name)}?`, // Pregunta de confirmación
+                html: `
+                    <div class="text-left text-sm space-y-2 font-sans">
+                        <div class="flex justify-between"><span>Saldo actual en caja:</span><strong>$${escapeHTML(d.saldo)}</strong></div>
+                        <div class="flex justify-between text-red-600"><span>Monto a retirar (corte):</span><strong>$${escapeHTML(d.retiro)}</strong></div>
+                        <div class="flex justify-between text-emerald-600"><span>Fondo que permanece en caja:</span><strong>$${escapeHTML(d.fondo)}</strong></div>
+                    </div>
+                `, // Resume el movimiento del corte
+                icon: 'warning', // Icono de advertencia
+                showCancelButton: true, // Permite cancelar
+                confirmButtonColor: '#f59e0b', // Ámbar acorde al botón de corte
+                cancelButtonColor: '#94a3b8', // Gris neutro
+                confirmButtonText: 'Sí, ejecutar corte', // Confirma corte
+                cancelButtonText: 'Cancelar' // Cancela corte
+            }).then((result) => { // Envía formulario si se confirma
+                if (result.isConfirmed) formElement.submit(); // Ejecuta POST del corte diario
+            }); // Cierra promesa
+        } // Cierra confirmación de corte diario
+
+        function exportPDF() { // Prepara una vista limpia en modo claro ocultando controles interactivos para exportar un PDF legible
+            const isDark = document.documentElement.classList.contains('dark'); // Detecta si el usuario está en modo oscuro
+            if (isDark) document.documentElement.classList.remove('dark'); // Fuerza tema claro temporalmente para que el PDF impreso tenga fondo blanco
+
+            document.getElementById('header-buttons').style.display = 'none'; // Oculta botones de exportación en el documento final
+            document.getElementById('tabs-cajas').style.display = 'none'; // Oculta pestañas de navegación
+            document.getElementById('grafica-container').style.display = 'none'; // Oculta canvas para evitar cortes de página irregulares
+            document.querySelectorAll('.daily-cut-actions').forEach(el => el.style.visibility = 'hidden'); // Oculta botones de corte diario en el PDF
+
+            const element = document.getElementById('reporte-financiero'); // Selecciona contenedor a capturar
+            
+            Swal.fire({ // Informa al usuario mientras se renderiza el archivo
+                toast: true, position: 'top', icon: 'info', // Toast informativo
+                title: 'Generando reporte PDF...', // Mensaje de progreso
+                showConfirmButton: false, timer: 4000, // Cierra automáticamente a los 4 segundos
+                customClass: { popup: 'toast-info-custom' } // Estilo azul
+            }); // Cierra toast
+
+            const opt = { // Configura márgenes, calidad y formato carta del PDF
+                margin:       0.3, // Márgenes de 0.3 pulgadas
+                filename:     'Reporte_Financiero_SnacksMore.pdf', // Nombre del archivo descargado
+                image:        { type: 'jpeg', quality: 0.98 }, // Alta nitidez de imagen
+                html2canvas:  { scale: 2, useCORS: true }, // Doble escala para texto nítido
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' } // Tamaño carta vertical
+            }; // Cierra opciones
+
+            html2pdf().set(opt).from(element).save().then(() => { // Restaura interfaz y tema original una vez descargado el PDF
+                document.getElementById('header-buttons').style.display = 'flex'; // Restaura botones
+                document.getElementById('tabs-cajas').style.display = 'flex'; // Restaura pestañas
+                document.getElementById('grafica-container').style.display = 'block'; // Restaura gráfica
+                document.querySelectorAll('.daily-cut-actions').forEach(el => el.style.visibility = ''); // Restaura botones de corte diario
+                if (isDark) document.documentElement.classList.add('dark'); // Restaura modo oscuro si estaba activo
+            }); // Cierra promesa de exportación
+        } // Cierra exportación PDF
+
+        function exportExcel() { // Convierte la tabla visible de transacciones a CSV con BOM UTF-8 para abrir acentos correctamente en Excel
+            Swal.fire({ // Notifica inicio de descarga con cierre automático a los 4 segundos
+                toast: true, position: 'top', icon: 'info', // Toast informativo
+                title: 'Generando reporte consolidado en formato Excel...', // Mensaje
+                showConfirmButton: false, timer: 4000, // Duración de 4 segundos
+                customClass: { popup: 'toast-info-custom' } // Estilo azul
+            }); // Cierra toast
+
+            setTimeout(() => { // Construye y descarga el archivo CSV tras mostrar el aviso
+                const table = document.getElementById("transactionsTable"); // Referencia a la tabla de movimientos
+                let csv = []; // Acumulador de filas CSV
+                for (let i = 0; i < table.rows.length; i++) { // Recorre encabezados y registros
+                    let row = [], cols = table.rows[i].querySelectorAll("td, th"); // Obtiene celdas de la fila
+                    for (let j = 0; j < cols.length - 1; j++) { // Omite la última columna de botones de acción
+                        row.push('"' + cols[j].innerText.replace(/"/g, '""').replace(/\n/g, ' ') + '"'); // Escapa comillas y saltos de línea para mantener integridad de columnas
+                    } // Cierra iteración de columnas
+                    csv.push(row.join(",")); // Une celdas con comas
+                } // Cierra iteración de filas
+                const csvFile = new Blob(["\uFEFF" + csv.join("\n")], { type: "text/csv;charset=utf-8;" }); // Añade BOM UTF-8 para que Excel reconozca acentos y ñ
+                const link = document.createElement("a"); // Crea enlace temporal de descarga
+                link.href = URL.createObjectURL(csvFile); // Asigna URL del Blob generado
+                link.download = "Reporte_Transacciones.csv"; // Define nombre del archivo
+                link.click(); // Dispara descarga automática
+            }, 800); // Retardo breve para permitir visualizar el toast
+        } // Cierra exportación Excel
+
+        const ctx = document.getElementById('financeChart').getContext('2d'); // Obtiene contexto 2D del lienzo para Chart.js
+        const isDarkMode = document.documentElement.classList.contains('dark'); // Detecta tema activo para adaptar contraste de ejes y leyenda
+        const chartTextColor = isDarkMode ? '#cbd5e1' : '#475569'; // Color de etiquetas acorde al fondo
+        const chartGridColor = isDarkMode ? '#334155' : '#e2e8f0'; // Color de líneas de cuadrícula
+
+        new Chart(ctx, { // Inicializa gráfica de barras comparando ingresos operativos frente a devoluciones
+            type: 'bar', // Gráfico de barras verticales
+            data: { // Conjuntos de datos financieros
+                labels: ['Caja Actual'], // Etiqueta del eje X
+                datasets: [ // Series comparativas
+                    { // Serie 1: Ingresos
+                        label: 'Ingresos Operativos', // Leyenda
+                        data: [<%= parseFloat(stats.total_sales || 0) %>], // Inyecta ventas brutas desde el servidor
+                        backgroundColor: '#0d6efd', // Azul corporativo
+                        borderRadius: 4 // Esquinas ligeramente redondeadas
+                    }, // Cierra serie 1
+                    { // Serie 2: Devoluciones
+                        label: 'Devoluciones / Reembolsos', // Leyenda
+                        data: [<%= parseFloat(stats.total_refunds || 0) %>], // Inyecta total de reembolsos desde el servidor
+                        backgroundColor: '#e11d48', // Rojo de alerta
+                        borderRadius: 4 // Esquinas redondeadas
+                    } // Cierra serie 2
+                ] // Cierra datasets
+            }, // Cierra data
+            options: { // Configuración visual y responsiva
+                responsive: true, // Se adapta al ancho de la tarjeta
+                plugins: { // Configuración de leyenda
+                    legend: { 
+                        position: 'bottom', // Ubica leyenda debajo de las barras
+                        labels: { color: chartTextColor } // Aplica color legible según tema
+                    } // Cierra legend
+                }, // Cierra plugins
+                scales: { // Configuración de ejes
+                    y: { 
+                        beginAtZero: true, // Inicia escala en cero para evitar distorsión visual
+                        ticks: { color: chartTextColor }, // Color de valores numéricos
+                        grid: { color: chartGridColor } // Color de líneas horizontales
+                    }, // Cierra eje Y
+                    x: {
+                        ticks: { color: chartTextColor }, // Color de etiqueta X
+                        grid: { color: chartGridColor } // Color de líneas verticales
+                    } // Cierra eje X
+                } // Cierra scales
+            } // Cierra options
+        }); // Cierra instancia de Chart
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo del documento -->
+</html> <!-- Finaliza documento HTML -->

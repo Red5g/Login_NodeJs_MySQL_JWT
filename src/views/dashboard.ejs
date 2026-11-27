@@ -1,0 +1,229 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con CSS Grid, Gradientes y modo oscuro -->
+<html lang="es" class="light"> <!-- Define idioma español y clase base de tema claro antes de evaluar preferencias guardadas -->
+<head> <!-- Agrupa metadatos, configuración visual, tipografía e iconos antes de renderizar el tablero -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de módulos y usuarios -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adapta la escala y rejillas del panel en tabletas y pantallas de escritorio -->
+    <title>Dashboard — Snacks & More</title> <!-- Identifica el centro de control del sistema en la pestaña del navegador -->
+    
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar tarjetas, filtros y modo oscuro sin compilación previa -->
+    <script> // Extiende Tailwind habilitando modo oscuro por clase y definiendo colores corporativos
+        tailwind.config = { // Define configuración personalizada
+            darkMode: 'class', // Controla el tema oscuro mediante la clase 'dark' en <html>
+            theme: { // Personaliza tokens visuales
+                extend: { // Mantiene utilidades estándar
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }, // Aplica Poppins en toda la interfaz
+                    colors: { brand: { blue: '#2563eb', dark: '#0f172a', card: '#1e293b' } } // Define azul institucional y tonos oscuros
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración Tailwind
+    </script> <!-- Cierra script de Tailwind -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa grosores tipográficos para jerarquizar métricas y títulos de módulos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía distintiva para cada módulo operativo, administrativo y financiero -->
+    
+    <script> // Aplica el tema oscuro guardado en localStorage o detectado del sistema antes del primer renderizado
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Evalúa preferencia activa
+            document.documentElement.classList.add('dark'); // Activa modo oscuro inmediatamente evitando destellos blancos
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura tema claro
+        } // Cierra evaluación inicial
+    </script> <!-- Cierra script de tema -->
+</head> <!-- Cierra cabecera -->
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen"> <!-- Estructura el lienzo principal con transición suave entre temas -->
+
+    <!-- NAVBAR SUPERIOR -->
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-3 flex justify-between items-center sticky top-0 z-50 shadow-sm"> <!-- Mantiene fija la barra superior con identidad, cambio de tema, usuario y cierre de sesión -->
+        <div class="flex items-center gap-3"> <!-- Agrupa logotipo y nombre del sistema -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Contenedor blanco para conservar contraste del logotipo en modo oscuro -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Logotipo corporativo -->
+            </div> <!-- Cierra contenedor logo -->
+            <div> <!-- Textos de marca -->
+                <h1 class="font-bold text-lg leading-tight tracking-wide">SNACKS & MORE</h1> <!-- Nombre comercial -->
+                <p class="text-[13px] text-slate-500 dark:text-slate-400">Sistema de Gestión</p> <!-- Subtítulo -->
+            </div> <!-- Cierra textos -->
+        </div> <!-- Cierra grupo izquierdo -->
+
+        <div class="flex items-center gap-3"> <!-- Agrupa interruptor de tema, perfil activo y botón de salida -->
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition"> <!-- Alterna tema claro/oscuro -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Icono dinámico luna/sol -->
+            </button> <!-- Cierra botón tema -->
+
+            <div class="flex items-center gap-3 ml-2 border-l border-slate-200 dark:border-slate-700 pl-4"> <!-- Muestra avatar con iniciales y nombre del usuario sin exponer rol -->
+                <div class="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold"> <!-- Avatar circular -->
+                    <%= user.name.substring(0, 2).toUpperCase() %> <!-- Extrae las primeras dos letras del nombre en mayúsculas -->
+                </div> <!-- Cierra avatar -->
+                <div class="hidden md:block"> <!-- Oculta texto en pantallas muy estrechas -->
+                    <p class="text-sm font-bold leading-tight"><%= user.name %></p> <!-- Renderiza únicamente el nombre del usuario -->
+                </div> <!-- Cierra nombre -->
+            </div> <!-- Cierra perfil -->
+
+            <a href="/logout" class="ml-2 px-4 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 font-bold text-sm transition flex items-center"> <!-- Finaliza la sesión activa -->
+                <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i> Salir <!-- Etiqueta -->
+            </a> <!-- Cierra enlace salida -->
+        </div> <!-- Cierra grupo derecho -->
+    </nav> <!-- Cierra barra superior -->
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-7xl mx-auto px-6 py-8"> <!-- Centra y limita el ancho del panel principal -->
+        
+        <!-- HERO SECTION -->
+        <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row justify-between items-center gap-6"> <!-- Banner de bienvenida con saludo personalizado y KPIs financieros -->
+            <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20"></div> <!-- Destello decorativo difuminado en esquina superior derecha -->
+            
+            <div class="relative z-10 flex-1"> <!-- Bloque izquierdo de bienvenida -->
+                <span class="inline-block px-3 py-1 bg-white/20 backdrop-blur-sm rounded-lg text-xs font-semibold tracking-wider mb-4 border border-white/10">Panel Central de Módulos</span> <!-- Etiqueta contextual -->
+                <h2 class="text-3xl md:text-4xl font-bold mb-2">¡Bienvenido de nuevo, <%= user.name.split(' ')[0] %>!</h2> <!-- Saluda usando el primer nombre del usuario -->
+                <p class="text-blue-100 max-w-lg text-sm leading-relaxed"> <!-- Instrucción breve -->
+                    Selecciona un módulo operativo o administrativo para continuar. <!-- Texto guía -->
+                </p> <!-- Cierra párrafo -->
+            </div> <!-- Cierra bloque izquierdo -->
+
+            <!-- Estadísticas Rápidas Dinámicas -->
+            <div class="relative z-10 flex gap-4"> <!-- Tarjetas translúcidas con ingresos acumulados del día y del mes -->
+                <div class="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl text-center min-w-[140px]"> <!-- KPI Ventas Hoy -->
+                    <p class="text-[10px] uppercase tracking-wider text-blue-200 font-bold mb-1">Ventas Hoy</p> <!-- Etiqueta -->
+                    <p class="text-2xl font-black">$<%= todaySales %></p> <!-- Monto calculado por el servidor -->
+                </div> <!-- Cierra KPI hoy -->
+                <div class="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl text-center min-w-[140px]"> <!-- KPI Ventas del Mes -->
+                    <p class="text-[10px] uppercase tracking-wider text-blue-200 font-bold mb-1">Ventas del Mes</p> <!-- Etiqueta -->
+                    <p class="text-2xl font-black text-yellow-300">$<%= monthSales %></p> <!-- Monto mensual destacado en amarillo -->
+                </div> <!-- Cierra KPI mes -->
+            </div> <!-- Cierra bloque de estadísticas -->
+        </div> <!-- Cierra Hero Section -->
+
+        <!-- FILTROS Y SIMULADOR DE ROL -->
+        <div class="flex flex-col md:flex-row justify-between items-center mt-10 mb-8 gap-4"> <!-- Barra de pestañas por dominio funcional y selector de vista por rol -->
+            <div class="flex bg-white dark:bg-slate-800 p-1.5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-x-auto w-full md:w-auto"> <!-- Botones de filtro por categoría -->
+                <button onclick="filterCategory('todos', this)" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-brand-blue text-white transition whitespace-nowrap">Todos los Módulos</button> <!-- Muestra todos los módulos permitidos -->
+                <button onclick="filterCategory('operacion', this)" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Operación</button> <!-- Filtra módulos de atención diaria -->
+                <button onclick="filterCategory('admin', this)" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap"><i class="fa-solid fa-gear text-blue-500 mr-1"></i> Administración</button> <!-- Filtra catálogos y configuración -->
+                <button onclick="filterCategory('finanzas', this)" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap"><i class="fa-solid fa-chart-pie text-emerald-500 mr-1"></i> Finanzas</button> <!-- Filtra reportes y cortes -->
+            </div> <!-- Cierra barra de filtros -->
+
+            <% if (user.role === 'administrador') { %> <!-- Permite al administrador previsualizar qué módulos ve cada perfil operativo -->
+            <div class="flex items-center gap-2 bg-white dark:bg-slate-800 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm"> <!-- Contenedor del simulador -->
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Simular Rol:</span> <!-- Etiqueta -->
+                <select id="role-simulator" onchange="renderModules()" class="bg-slate-50 dark:bg-slate-900 border-none text-sm font-bold text-brand-blue dark:text-blue-400 focus:ring-0 cursor-pointer"> <!-- Redibuja módulos según el rol elegido -->
+                    <option value="administrador">Administrador (Acceso Total)</option>
+                    <option value="cajero">Cajero</option>
+                    <option value="cocina">Cocina</option>
+                    <option value="recepcion">Recepción</option>
+                    <option value="eventos">Eventos</option>
+                    <option value="brincolines">Brincolines</option>
+                    <option value="finanzas">Finanzas</option>
+                </select> <!-- Cierra selector de simulación -->
+            </div> <!-- Cierra simulador -->
+            <% } %> <!-- Cierra condición de administrador -->
+        </div> <!-- Cierra barra de controles -->
+
+        <!-- CONTENEDOR DE MÓDULOS -->
+        <div id="modules-container" class="space-y-8"></div> <!-- Contenedor poblado dinámicamente por secciones (Operación, Administración, Finanzas) -->
+    </main> <!-- Cierra contenido principal -->
+
+    <script> // Lógica de alternancia de tema, definición de matriz de permisos por módulo y renderizado agrupado
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón alternador de tema
+        const themeIcon = document.getElementById('theme-icon'); // Icono indicador
+        
+        if (document.documentElement.classList.contains('dark')) { // Sincroniza icono si el tema oscuro se activó en el <head>
+            themeIcon.classList.replace('fa-moon', 'fa-sun'); // Muestra sol
+            themeIcon.classList.add('text-yellow-400'); // Color amarillo
+        } // Cierra sincronización inicial
+
+        themeToggleBtn.addEventListener('click', () => { // Alterna clase dark y guarda preferencia en localStorage
+            document.documentElement.classList.toggle('dark'); // Cambia estado de clase
+            if (document.documentElement.classList.contains('dark')) { // Rama oscura
+                localStorage.setItem('theme', 'dark'); // Persiste oscuro
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia a sol
+                themeIcon.classList.add('text-yellow-400'); // Color amarillo
+            } else { // Rama clara
+                localStorage.setItem('theme', 'light'); // Persiste claro
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Cambia a luna
+                themeIcon.classList.remove('text-yellow-400'); // Quita amarillo
+            } // Cierra alternancia
+        }); // Cierra evento click de tema
+
+        const allModules = [ // Catálogo maestro de módulos con sus rutas, iconos, categorías y roles autorizados
+            { id: 'caja', title: 'Caja / Comandas', desc: "Toma de pedidos, modificación de ingredientes, mesas y para llevar.", category: 'operacion', badge: 'POS', badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400', icon: 'fa-cash-register', iconBg: 'bg-amber-500', linkText: 'Venta Rápida', href: '/caja', roles: ['administrador', 'cajero'] },
+            { id: 'cocina', title: 'Cocina', desc: 'Pantalla de comanda FIFO en tiempo real, alertas visuales y despacho.', category: 'operacion', badge: 'KDS', badgeColor: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400', icon: 'fa-kitchen-set', iconBg: 'bg-red-500', linkText: 'Cola FIFO Activa', href: '/cocina', roles: ['administrador', 'cocina'] },
+            { id: 'recepcion', title: 'Recepción', desc: 'Entrega de pedidos y liberación de mesas.', category: 'operacion', badge: 'ENTREGAS', badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400', icon: 'fa-bell-concierge', iconBg: 'bg-emerald-500', linkText: 'Entregar Pedidos', href: '/recepcion', roles: ['administrador', 'recepcion'] },
+            { id: 'eventos', title: 'Eventos & Salones', desc: 'Reservas, paquetes con/sin alimentos, firma de contrato y garantía.', category: 'operacion', badge: 'FIESTAS', badgeColor: 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-400', icon: 'fa-champagne-glasses', iconBg: 'bg-pink-500', linkText: 'Agenda & Contratos', href: '/rentas/eventos', roles: ['administrador', 'eventos'] },
+            { id: 'users', title: 'Gestión de Usuarios', desc: 'Administración de cuentas, roles restringidos y contraseñas.', category: 'admin', badge: 'Usuarios', badgeColor: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400', icon: 'fa-users-gear', iconBg: 'bg-indigo-600', linkText: 'Seguridad', href: '/admin/users', roles: ['administrador'] },
+            { id: 'recipes', title: 'Recetas y Menú', desc: 'Configuración de platillos. Asignación de recetas y temporadas.', category: 'admin', badge: 'Menú Base', badgeColor: 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400', icon: 'fa-burger', iconBg: 'bg-orange-500', linkText: 'Catálogo Digital', href: '/admin/recipes', roles: ['administrador'] },
+            { id: 'ingredients', title: 'Catálogo de Ingredientes', desc: 'Clasificación de ingredientes base fijos, movibles y adicionales.', category: 'admin', badge: 'Insumos', badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400', icon: 'fa-leaf', iconBg: 'bg-emerald-500', linkText: 'Reglas de Receta', href: '/admin/ingredients', roles: ['administrador'] },
+            { id: 'tables', title: 'Gestión de Mesas', desc: 'Distribución del restaurante. Añade nuevos comedores.', category: 'admin', badge: 'Restaurante', badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400', icon: 'fa-chair', iconBg: 'bg-blue-500', linkText: 'Mapa de Distribución', href: '/admin/tables', roles: ['administrador'] },
+            { id: 'bouncers', title: 'Brincolines y Equipos', desc: 'Catálogo de brincolines, reservas y firma de contrato.', category: 'admin', badge: 'Inventario', badgeColor: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400', icon: 'fa-shapes', iconBg: 'bg-purple-600', linkText: 'Catálogo de Inflables', href: '/rentas/brincolines', roles: ['administrador', 'brincolines'] },
+            { id: 'reports', title: 'Reportes y Cajas', desc: 'Arqueo diario, ingresos por rentas, liquidaciones y métricas.', category: 'finanzas', badge: 'Corte', badgeColor: 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-400', icon: 'fa-chart-line', iconBg: 'bg-teal-600', linkText: 'Ver Métricas Financieras', href: '/admin/reports', roles: ['administrador', 'finanzas'] }
+        ]; // Cierra definición de módulos
+
+        let currentCategory = 'todos'; // Categoría activa seleccionada en las pestañas
+        let currentRole = '<%= user.role %>'; // Rol inicial obtenido de la sesión del servidor
+
+        function renderModules() { // Filtra módulos por rol y categoría, y los renderiza agrupados por sección
+            const container = document.getElementById('modules-container'); // Contenedor destino
+            const roleSelector = document.getElementById('role-simulator'); // Selector de simulación (solo existe para admin)
+            if(roleSelector) currentRole = roleSelector.value; // Toma el rol simulado si el selector está presente
+
+            const filteredModules = allModules.filter(m => { // Aplica doble filtro de permisos y categoría
+                const matchRole = m.roles.includes(currentRole); // Verifica autorización del rol
+                const matchCategory = currentCategory === 'todos' || m.category === currentCategory; // Verifica pestaña seleccionada
+                return matchRole && matchCategory; // Conserva solo coincidencias
+            }); // Cierra filtrado
+
+            const groups = { // Define encabezados ordenados para agrupar visualmente las tarjetas
+                'operacion': { title: 'Operación y Servicio', items: [] },
+                'admin': { title: 'Administración, Configuración & Catálogos', items: [] },
+                'finanzas': { title: 'Análisis, Finanzas y Cierres', items: [] }
+            }; // Cierra estructura de grupos
+
+            filteredModules.forEach(m => groups[m.category].items.push(m)); // Distribuye módulos filtrados en su grupo
+
+            let html = ''; // Acumulador HTML
+            for (const [key, group] of Object.entries(groups)) { // Recorre cada sección
+                if (group.items.length === 0) continue; // Omite secciones vacías para mantener limpia la vista
+
+                html += `
+                    <div class="mb-6">
+                        <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center">
+                            <span class="w-1.5 h-5 bg-brand-blue rounded-full mr-3"></span> ${group.title}
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                `; // Abre bloque de sección y rejilla de 3 columnas
+
+                group.items.forEach(m => { // Construye tarjeta interactiva para cada módulo autorizado
+                    html += `
+                        <a href="${m.href}" class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-lg transition-all duration-300 group flex flex-col h-full relative overflow-hidden">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="w-12 h-12 rounded-xl ${m.iconBg} text-white flex items-center justify-center text-xl shadow-md">
+                                    <i class="fa-solid ${m.icon}"></i>
+                                </div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-md ${m.badgeColor} uppercase tracking-wide">${m.badge}</span>
+                            </div>
+                            <h4 class="font-bold text-lg text-slate-800 dark:text-white mb-2">${m.title}</h4>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 flex-1 mb-4 leading-relaxed">${m.desc}</p>
+                            <div class="mt-auto pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center text-sm font-bold text-brand-blue dark:text-blue-400 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition">
+                                ${m.linkText} <i class="fa-solid fa-arrow-right ml-2 transform group-hover:translate-x-1 transition-transform"></i>
+                            </div>
+                        </a>
+                    `; // Enlace de tarjeta completa con animación en flecha al pasar el cursor
+                }); // Cierra iteración de tarjetas
+                html += `</div></div>`; // Cierra rejilla y sección
+            } // Cierra bucle de grupos
+
+            if (html === '') { // Muestra estado vacío si el rol simulado no tiene módulos en esa categoría
+                html = `<div class="text-center py-12 text-slate-500 dark:text-slate-400"><i class="fa-solid fa-folder-open text-4xl mb-3 opacity-50"></i><p>No hay módulos disponibles.</p></div>`;
+            } // Cierra estado vacío
+            container.innerHTML = html; // Inyecta resultado en el DOM
+        } // Cierra renderModules
+
+        function filterCategory(cat, btnElement) { // Cambia la categoría filtrada y resalta la pestaña activa
+            currentCategory = cat; // Actualiza categoría
+            document.querySelectorAll('.tab-btn').forEach(btn => { // Restaura estilo neutro en todas las pestañas
+                btn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap";
+            }); // Cierra reset
+            btnElement.className = "tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-brand-blue text-white transition shadow-sm whitespace-nowrap"; // Destaca pestaña seleccionada
+            renderModules(); // Vuelve a dibujar tarjetas
+        } // Cierra filterCategory
+
+        document.addEventListener('DOMContentLoaded', () => { renderModules(); }); // Renderiza automáticamente los módulos al terminar de cargar el DOM
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

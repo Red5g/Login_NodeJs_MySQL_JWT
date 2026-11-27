@@ -1,0 +1,360 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con Flexbox, Fetch API y almacenamiento local -->
+<html lang="es" class="h-full bg-[#0a0f1c]"> <!-- Define idioma español, altura completa fija y fondo oscuro de alto contraste para cocina -->
+<head> <!-- Agrupa codificación, título, estilos, fuentes e iconos antes de renderizar la pantalla -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de platillos, clientes y notas -->
+    <title>Cocina — Snacks & More</title> <!-- Identifica el monitor de comandas KDS en la pestaña del navegador -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar el tablero horizontal de comandas sin compilación previa -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para tiempos, destinos de orden, advertencias y acciones de despacho -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"> <!-- Importa grosores tipográficos para lectura rápida a distancia en cocina -->
+    <script> // Extiende Tailwind con la paleta oscura corporativa y la tipografía Poppins
+        tailwind.config = { // Define tokens visuales personalizados
+            theme: { // Personaliza tema base
+                extend: { // Conserva utilidades estándar de Tailwind
+                    colors: { // Define colores específicos del monitor de cocina
+                        brand: { red: '#e11d48', yellow: '#facc15', bg: '#0a0f1c', card: '#111827' } // Colores de marca y superficies oscuras
+                    }, // Cierra colors
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] } // Establece Poppins como fuente principal
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración Tailwind
+    </script> <!-- Cierra script de configuración -->
+    <style> /* Personaliza barras de desplazamiento oscuras para navegación horizontal entre tickets y vertical dentro de cada comanda */
+        ::-webkit-scrollbar { height: 8px; width: 6px; } /* Define grosor cómodo para deslizar comandas horizontal y verticalmente */
+        ::-webkit-scrollbar-track { background: #0f172a; } /* Integra el riel del scroll con el fondo oscuro */
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; } /* Hace visible el desplazador sin deslumbrar */
+        ::-webkit-scrollbar-thumb:hover { background: #475569; } /* Resalta el desplazador al pasar el cursor */
+    </style> <!-- Cierra estilos personalizados -->
+</head> <!-- Cierra cabecera -->
+<body class="h-full font-sans flex flex-col overflow-hidden text-slate-200 bg-brand-bg"> <!-- Bloquea scroll global para mantener fijos los encabezados mientras las tarjetas se desplazan horizontalmente -->
+
+    <!-- HEADER GLOBAL -->
+    <header class="bg-[#0f172a] border-b border-slate-800 text-white flex-none flex items-center justify-between px-6 py-3 shadow-md z-20"> <!-- Barra superior fija con reloj en vivo, navegación entre estaciones y operador activo -->
+        <div class="flex items-center space-x-4"> <!-- Agrupa logotipo, título de estación y reloj -->
+            <img src="/img/logo/snacks-more.png" alt="Logo" class="h-10 object-contain bg-white rounded-lg p-1"> <!-- Provee fondo blanco al logo para mantener contraste sobre fondo oscuro -->
+            <div class="border-l-2 border-slate-700 pl-4 flex flex-col"> <!-- Separa visualmente marca y nombre del módulo -->
+                <h1 class="font-black text-lg tracking-wide uppercase text-slate-300 leading-none">Módulo de Cocina</h1> <!-- Identifica la pantalla operativa -->
+            </div> <!-- Cierra título -->
+            <div class="ml-4 pl-4 border-l-2 border-slate-700 text-sm font-bold flex items-center bg-slate-800 text-brand-yellow px-3 py-1.5 rounded-lg border border-slate-700"> <!-- Muestra hora actual destacada en amarillo para referencia de preparación -->
+                <i class="fa-regular fa-clock mr-2"></i> <span id="live-clock" class="tracking-wider"></span> <!-- Contenedor actualizado cada segundo -->
+            </div> <!-- Cierra reloj -->
+        </div> <!-- Cierra grupo izquierdo -->
+        <div class="flex space-x-3 text-sm font-bold items-center"> <!-- Enlaces de navegación rápida habilitados según el rol del usuario -->
+            <% if(user.role === 'administrador' || user.role === 'cajero') { %> <!-- Muestra acceso a Caja solo a perfiles autorizados -->
+                <a href="/caja" class="hover:bg-slate-800 px-3 py-1.5 rounded-lg flex items-center transition border border-transparent hover:border-slate-700"><i class="fa-solid fa-cash-register mr-1.5"></i> Caja</a> <!-- Enlace Caja -->
+            <% } %> <!-- Cierra condición Caja -->
+            <% if(user.role === 'administrador' || user.role === 'cocina') { %> <!-- Indica estación actual activa -->
+                <div class="bg-brand-yellow text-slate-900 px-3 py-1.5 rounded-lg flex items-center shadow-sm"><i class="fa-solid fa-kitchen-set mr-1.5"></i> Cocina</div> <!-- Indicador activo -->
+            <% } %> <!-- Cierra condición Cocina -->
+            <% if(user.role === 'administrador' || user.role === 'recepcion') { %> <!-- Muestra acceso a Recepción para coordinar entregas -->
+                <a href="/recepcion" class="hover:bg-slate-800 px-3 py-1.5 rounded-lg flex items-center transition border border-transparent hover:border-slate-700"><i class="fa-solid fa-bell-concierge mr-1.5"></i> Recepción</a> <!-- Enlace Recepción -->
+            <% } %> <!-- Cierra condición Recepción -->
+            <div class="border-l-2 border-slate-700 pl-3 ml-1 flex items-center space-x-2"> <!-- Separa navegación operativa de la sesión del usuario -->
+                <span class="bg-blue-600/15 text-blue-400 border border-blue-500/30 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Muestra únicamente el nombre del cocinero/operador -->
+                    <i class="fa-solid fa-user-shield mr-2"></i> <%= user.name %> <!-- Renderiza nombre sin exponer rol -->
+                </span> <!-- Cierra insignia usuario -->
+                <% if(user.role === 'administrador') { %> <!-- Permite regresar al tablero central si es administrador -->
+                    <a href="/admin" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg flex items-center hover:bg-slate-700 transition"><i class="fa-solid fa-house mr-1"></i> Inicio</a> <!-- Botón Inicio -->
+                <% } else { %> <!-- Ofrece cierre de sesión directo para personal de cocina -->
+                    <a href="/logout" class="bg-red-900/30 text-red-400 border border-red-900/50 hover:bg-red-900/50 px-3 py-1.5 rounded-lg flex items-center transition"><i class="fa-solid fa-right-from-bracket mr-1"></i> Salir</a> <!-- Botón Salir -->
+                <% } %> <!-- Cierra condición salida -->
+            </div> <!-- Cierra bloque sesión -->
+        </div> <!-- Cierra grupo derecho -->
+    </header> <!-- Cierra cabecera global -->
+
+    <!-- SUBHEADER FILTROS Y ESTADOS -->
+    <div class="bg-brand-bg px-6 py-3 border-b border-slate-800 flex justify-between items-center text-xs flex-none shadow-sm"> <!-- Barra secundaria con filtros por canal de venta y leyenda de semáforo de tiempos -->
+        <div class="flex items-center space-x-4"> <!-- Botones de segmentación de comandas -->
+            <span class="font-black text-slate-400 uppercase tracking-widest text-[10px]">Filtrar Pedidos:</span> <!-- Etiqueta -->
+            <button onclick="setFilter('todos')" id="btn-filter-todos" class="bg-slate-800 text-brand-yellow font-bold px-4 py-1.5 rounded-md border border-slate-700 shadow-sm transition">Todos</button> <!-- Muestra todas las comandas pendientes -->
+            <button onclick="setFilter('mesa')" id="btn-filter-mesa" class="text-slate-400 hover:text-white font-bold px-4 py-1.5 rounded-md transition flex items-center"><i class="fa-solid fa-utensils mr-1.5"></i> Comer en Mesa</button> <!-- Filtra órdenes de salón/comedor -->
+            <button onclick="setFilter('llevar')" id="btn-filter-llevar" class="text-slate-400 hover:text-white font-bold px-4 py-1.5 rounded-md transition flex items-center"><i class="fa-solid fa-bag-shopping mr-1.5"></i> Para Llevar</button> <!-- Filtra pedidos empacados para llevar -->
+            <button onclick="setFilter('evento')" id="btn-filter-evento" class="text-slate-400 hover:text-white font-bold px-4 py-1.5 rounded-md transition flex items-center"><i class="fa-solid fa-champagne-glasses mr-1.5"></i> Eventos</button> <!-- Filtra banquetes programados en salón de fiestas -->
+        </div> <!-- Cierra filtros -->
+        <div class="flex items-center space-x-6 font-bold text-[10px] tracking-wide uppercase"> <!-- Leyenda visual del semáforo de urgencia por tiempo -->
+            <span class="text-emerald-400 flex items-center"><i class="fa-solid fa-circle text-[8px] mr-1.5"></i> < 5 min (Normal)</span> <!-- Verde: dentro de tiempo objetivo -->
+            <span class="text-amber-400 flex items-center"><i class="fa-solid fa-circle text-[8px] mr-1.5"></i> 5 - 10 min (Atención)</span> <!-- Ámbar: requiere priorización -->
+            <span class="text-red-500 flex items-center"><i class="fa-solid fa-circle text-[8px] mr-1.5"></i> > 10 min (Crítico)</span> <!-- Rojo: demora crítica -->
+        </div> <!-- Cierra leyenda -->
+    </div> <!-- Cierra subheader -->
+
+    <!-- TABLERO KDS -->
+    <main class="flex-1 overflow-x-auto overflow-y-hidden p-6 flex space-x-4" id="kds-board"> <!-- Carril horizontal FIFO donde se apilan las tarjetas de comanda -->
+        <!-- Generado por JS -->
+    </main> <!-- Cierra tablero -->
+
+    <script> // Lógica de sincronización con API, cronómetros locales persistentes, filtrado y despacho de comandas
+        // Reloj Superior
+        function updateClock() { document.getElementById('live-clock').innerText = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }); } // Formatea hora actual en 12h
+        setInterval(updateClock, 1000); updateClock(); // Actualiza reloj cada segundo e inicializa inmediatamente
+
+        let ordersData = {}; // Diccionario indexado por order_id que agrupa los renglones de cada comanda
+        let currentFilter = 'todos'; // Filtro activo seleccionado en la barra superior
+        
+        // Memoria Persistente para Estados y Tiempos
+        let prepOrders = new Set(JSON.parse(localStorage.getItem('prepOrders') || '[]')); // Conserva qué pedidos ya iniciaron preparación aunque se recargue la página
+        let orderTimes = JSON.parse(localStorage.getItem('orderTimes') || '{}'); // Conserva la marca de tiempo inicial de recepción en cocina por cada pedido
+
+        function formatServiceTime(timeStr) { // Convierte hora 24h (HH:MM) de eventos a formato legible 12h AM/PM
+            if (!timeStr) return 'Sin hora definida'; // Respaldo si el evento no tiene hora registrada
+            const [h, m] = timeStr.split(':'); // Separa horas y minutos
+            const hour = parseInt(h, 10); // Convierte hora a entero
+            const ampm = hour >= 12 ? 'PM' : 'AM'; // Determina meridiano
+            const hour12 = hour % 12 || 12; // Convierte 0/12 a 12
+            return `${String(hour12).padStart(2, '0')}:${m} ${ampm}`; // Retorna cadena formateada
+        } // Cierra formatServiceTime
+
+        // Función de Filtrado
+        function setFilter(filter) { // Cambia el filtro activo, actualiza estilos de botones y redibuja el tablero
+            currentFilter = filter; // Guarda filtro seleccionado
+            ['todos', 'mesa', 'llevar', 'evento'].forEach(f => { // Recorre botones de filtro
+                const btn = document.getElementById('btn-filter-' + f); // Localiza botón
+                if (!btn) return; // Protege si no existe
+                btn.className = filter === f
+                    ? 'bg-slate-800 text-brand-yellow font-bold px-4 py-1.5 rounded-md border border-slate-700 shadow-sm transition flex items-center'
+                    : 'text-slate-400 hover:text-white font-bold px-4 py-1.5 rounded-md transition flex items-center'; // Resalta botón activo
+            }); // Cierra actualización de estilos
+            renderBoard(); // Re-renderiza comandas filtradas
+        } // Cierra setFilter
+
+        async function fetchOrders() { // Consulta periódicamente las comandas pendientes al endpoint de cocina
+            try { // Protege contra fallos temporales de red
+                const res = await fetch('/cocina/api/pedidos'); // Solicita ítems pendientes
+                const data = await res.json(); // Decodifica respuesta JSON
+                processOrders(data.pendientes); // Agrupa y sincroniza estado local
+            } catch (error) { console.error(error); } // Registra error en consola sin detener intervalos
+        } // Cierra fetchOrders
+
+        function processOrders(items) { // Agrupa renglones planos por order_id, inicializa cronómetros y depura órdenes ya despachadas
+            let activeOrderIds = new Set(); // Rastrea IDs vigentes en esta consulta
+            ordersData = {}; // Reinicia mapa agrupado
+            
+            items.forEach(item => { // Recorre cada platillo pendiente
+                activeOrderIds.add(item.order_id); // Marca pedido como activo
+                if(!ordersData[item.order_id]) { // Crea cabecera de comanda la primera vez que aparece el pedido
+                    // Si la orden es nueva, guardamos su timestamp inicial local
+                    if(!orderTimes[item.order_id]) { // Registra instante de llegada
+                        orderTimes[item.order_id] = Date.now(); // Guarda milisegundos actuales
+                    } // Cierra inicialización de tiempo
+                    
+                    ordersData[item.order_id] = { // Construye objeto maestro de la comanda
+                        ...item, // Copia metadatos (ticket, cliente, mesa, evento, hora servicio)
+                        items: [], // Inicializa lista de platillos
+                        status_ui: prepOrders.has(item.order_id) ? 'preparando' : 'pendiente', // Restaura estado UI guardado
+                        localStartTime: orderTimes[item.order_id] // Asigna inicio del cronómetro
+                    }; // Cierra objeto comanda
+                } // Cierra creación de comanda
+                ordersData[item.order_id].items.push(item); // Agrega platillo a su comanda correspondiente
+            }); // Cierra iteración de ítems
+
+            // Limpieza: Eliminar de memoria órdenes que ya no están pendientes
+            for (let id in orderTimes) { // Revisa tiempos almacenados en localStorage
+                if (!activeOrderIds.has(Number(id))) { // Si ya fue despachada o cancelada
+                    delete orderTimes[id]; // Libera memoria de tiempo
+                    prepOrders.delete(Number(id)); // Libera estado de preparación
+                } // Cierra condición de limpieza
+            } // Cierra bucle de depuración
+            
+            localStorage.setItem('orderTimes', JSON.stringify(orderTimes)); // Persiste tiempos actualizados
+            localStorage.setItem('prepOrders', JSON.stringify([...prepOrders])); // Persiste estados actualizados
+
+            renderBoard(); // Actualiza tarjetas en pantalla
+        } // Cierra processOrders
+
+        function renderBoard() { // Construye dinámicamente las tarjetas FIFO con modificaciones deduplicadas y alertas visuales
+            const board = document.getElementById('kds-board'); // Contenedor horizontal
+            board.innerHTML = ''; // Limpia tablero anterior
+
+            let ordersArray = Object.values(ordersData); // Convierte mapa a arreglo ordenable
+
+            if (currentFilter === 'mesa') { // Filtra solo pedidos de comedor en sitio
+                ordersArray = ordersArray.filter(o => !o.event_booking_id && !o.takeaway && o.table_number);
+            } else if (currentFilter === 'llevar') { // Filtra pedidos para llevar o sin mesa asignada
+                ordersArray = ordersArray.filter(o => !o.event_booking_id && (o.takeaway || !o.table_number));
+            } else if (currentFilter === 'evento') { // Filtra exclusivamente banquetes de salón de eventos
+                ordersArray = ordersArray.filter(o => Boolean(o.event_booking_id));
+            } // Cierra filtrado por pestaña
+
+            if (ordersArray.length === 0) { // Muestra estado vacío cuando no hay comandas en el filtro actual
+                board.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center text-slate-600 font-bold text-xl"><i class="fa-solid fa-mug-hot text-5xl mb-4 text-slate-700"></i>No hay comandas pendientes</div>`;
+                return;
+            } // Cierra estado vacío
+
+            ordersArray.forEach(order => { // Renderiza cada tarjeta de comanda
+                let itemsHtml = ''; // Acumulador HTML de platillos del pedido
+
+                order.items.forEach(i => { // Procesa cada platillo y sus instrucciones de preparación
+                    let modsHtml = ''; // Etiquetas visuales de modificaciones
+                    const seenMods = new Set(); // Evita duplicar etiquetas cuando vienen tanto en notes como en mods[]
+
+                    const addPill = (type, text) => { // Genera píldora visual normalizada (SIN en rojo, EXTRA en verde, INFO en amarillo)
+                        let normalized = text.trim().toUpperCase().replace('EXTRA ', '').replace('+ ', '').replace('SIN ', ''); // Limpia prefijos para comparar duplicados
+                        let uniqueKey = type + '_' + normalized; // Clave única por tipo e ingrediente
+
+                        if (seenMods.has(uniqueKey)) return; // Omite si ya fue renderizada
+                        seenMods.add(uniqueKey); // Registra clave
+
+                        if (type === 'SIN') { // Píldora roja de exclusión
+                            modsHtml += `<span class="bg-red-950/80 border border-red-900 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold uppercase flex items-center w-fit mt-1.5"><i class="fa-solid fa-ban mr-1.5"></i>SIN ${normalized}</span>`;
+                        } else if (type === 'EXTRA') { // Píldora verde de ingrediente adicional
+                            modsHtml += `<span class="bg-emerald-950/80 border border-emerald-900 text-emerald-500 text-[10px] px-2 py-0.5 rounded font-bold uppercase flex items-center w-fit mt-1.5"><i class="fa-solid fa-plus mr-1.5"></i>EXTRA ${normalized}</span>`;
+                        } else { // Nota informativa (ej. tamaño de pizza)
+                            modsHtml += `<span class="text-brand-yellow font-bold text-[11px] mt-1.5 flex items-center w-fit"><i class="fa-solid fa-circle-info mr-1.5"></i>${text}</span>`;
+                        } // Cierra bifurcación de estilo
+                    }; // Cierra addPill
+
+                    if (i.notes) { // Extrae modificaciones desde la cadena de notas del detalle
+                        i.notes.split(',').forEach(nl => { // Divide por comas
+                            let text = nl.trim().toUpperCase(); // Normaliza texto
+                            if (text.startsWith('SIN ')) addPill('SIN', text); // Clasifica exclusión
+                            else if (text.startsWith('+') || text.startsWith('EXTRA ')) addPill('EXTRA', text); // Clasifica extra
+                            else addPill('INFO', text); // Clasifica nota general
+                        }); // Cierra iteración de notas
+                    } // Cierra procesamiento de notes
+
+                    if (i.mods && Array.isArray(i.mods)) { // Complementa con modificaciones estructuradas de base de datos
+                        i.mods.forEach(m => { // Recorre arreglo mods
+                            if (m.action === 'remove') addPill('SIN', m.ingredient_name); // Registra SIN
+                            else addPill('EXTRA', m.ingredient_name); // Registra EXTRA
+                        }); // Cierra iteración mods
+                    } // Cierra procesamiento de mods
+
+                    itemsHtml += `
+                        <div class="bg-brand-card rounded-lg p-3 mb-3 border border-slate-700/50 shadow-sm">
+                            <p class="font-bold text-slate-200 text-sm mb-1 leading-tight">${i.quantity}x ${i.recipe_name}</p>
+                            <div class="flex flex-col gap-1">
+                                ${modsHtml}
+                            </div>
+                        </div>
+                    `; // Construye bloque visual del platillo
+                }); // Cierra iteración de platillos
+
+                const isEvent = Boolean(order.event_booking_id); // Identifica si la comanda corresponde a un evento programado
+                const now = Date.now(); // Marca actual en milisegundos
+                const diffMs = Math.max(0, now - order.localStartTime); // Tiempo transcurrido desde recepción
+                const diffMins = Math.floor(diffMs / 60000); // Minutos transcurridos
+                const diffSecs = Math.floor((diffMs % 60000) / 1000); // Segundos restantes
+                let timeString = `${String(diffMins).padStart(2, '0')}:${String(diffSecs).padStart(2, '0')}`; // Formato MM:SS
+
+                let borderColor = 'border-emerald-500/50'; // Borde verde por defecto
+                let timerBg = 'bg-emerald-950 border border-emerald-800 text-emerald-400'; // Insignia verde por defecto
+
+                if (isEvent && order.service_time) { // En eventos evalúa cercanía respecto a la hora programada para servir el banquete
+                    // Alerta basada en cercanía a la hora solicitada para servir el evento
+                    const [sh, sm] = order.service_time.split(':'); // Extrae hora y minuto de servicio
+                    const target = new Date(); // Fecha actual
+                    target.setHours(parseInt(sh, 10), parseInt(sm, 10), 0, 0); // Fija hora objetivo del banquete
+                    const minsLeft = Math.floor((target.getTime() - now) / 60000); // Minutos faltantes para servir
+                    timeString = formatServiceTime(order.service_time); // Muestra hora pactada en lugar de cronómetro ascendente
+
+                    if (minsLeft <= 15) { // Faltan 15 min o menos (o ya pasó la hora): alerta crítica roja
+                        borderColor = 'border-red-600 shadow-[0_0_15px_rgba(220,38,38,0.2)]';
+                        timerBg = 'bg-red-950 border border-red-800 text-red-400';
+                    } else if (minsLeft <= 45) { // Entre 16 y 45 min antes de servir: alerta ámbar de preparación
+                        borderColor = 'border-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.15)]';
+                        timerBg = 'bg-amber-950 border border-amber-800 text-amber-400';
+                    } else { // Más de 45 min de margen: distintivo magenta de evento programado
+                        borderColor = 'border-fuchsia-500/60';
+                        timerBg = 'bg-fuchsia-950 border border-fuchsia-800 text-fuchsia-300';
+                    } // Cierra evaluación de tiempo en eventos
+                } else { // En pedidos normales (mesa/llevar) aplica semáforo por minutos transcurridos
+                    if (diffMins >= 10) { // Más de 10 minutos: crítico rojo
+                        borderColor = 'border-red-600 shadow-[0_0_15px_rgba(220,38,38,0.15)]';
+                        timerBg = 'bg-red-950 border border-red-800 text-red-400';
+                    } else if (diffMins >= 5) { // Entre 5 y 9 minutos: atención ámbar
+                        borderColor = 'border-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.1)]';
+                        timerBg = 'bg-amber-950 border border-amber-800 text-amber-400';
+                    } // Cierra evaluación normal
+                } // Cierra cálculo de semáforo
+
+                const isTakeaway = order.takeaway || !order.table_number; // Determina si es pedido para llevar
+                let destBadge = ''; // Insignia de destino
+                if (isEvent) { // Etiqueta salón de eventos
+                    destBadge = `<span class="bg-fuchsia-950/70 text-fuchsia-300 border border-fuchsia-700 font-bold px-2 py-0.5 rounded text-[10px] uppercase flex items-center shadow-sm"><i class="fa-solid fa-champagne-glasses mr-1.5"></i> Evento • ${order.room_name || 'Salón'}</span>`;
+                } else if (isTakeaway) { // Etiqueta para llevar
+                    destBadge = `<span class="bg-purple-900/40 text-purple-300 border border-purple-700 font-bold px-2 py-0.5 rounded text-[10px] uppercase flex items-center shadow-sm"><i class="fa-solid fa-bag-shopping mr-1.5"></i> Para Llevar</span>`;
+                } else { // Etiqueta número de mesa
+                    destBadge = `<span class="bg-amber-900/40 text-amber-500 border border-amber-700 font-bold px-2 py-0.5 rounded text-[10px] uppercase flex items-center shadow-sm"><i class="fa-solid fa-utensils mr-1.5"></i> Mesa ${order.table_number}</span>`;
+                } // Cierra selección de insignia
+
+                const eventBanner = isEvent ? `
+                    <div class="px-4 py-2 bg-fuchsia-950/50 border-b border-fuchsia-800/60 flex items-center justify-between text-[11px] font-black text-fuchsia-200">
+                        <span><i class="fa-regular fa-clock text-brand-yellow mr-1.5"></i> SERVIR COMIDA A LAS:</span>
+                        <span class="text-brand-yellow text-xs">${formatServiceTime(order.service_time)}</span>
+                    </div>
+                ` : ''; // Añade franja destacada con la hora exacta de servicio cuando es banquete
+
+                const isPreparando = order.status_ui === 'preparando'; // Verifica si el cocinero ya inició el pedido
+                const statusBadge = isPreparando
+                    ? `<span class="bg-blue-900/50 border border-blue-700 text-blue-400 font-black px-2 py-0.5 rounded text-[9px] uppercase flex items-center tracking-wide"><i class="fa-solid fa-fire-burner mr-1"></i> Preparando</span>`
+                    : `<span class="bg-orange-900/50 border border-orange-700 text-orange-400 font-black px-2 py-0.5 rounded text-[9px] uppercase flex items-center tracking-wide"><i class="fa-solid fa-hourglass-half mr-1"></i> En Espera</span>`; // Etiqueta de progreso
+
+                const actionButton = isPreparando
+                    ? `<button onclick="markReady(${order.order_id})" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-black py-3 text-[11px] uppercase tracking-wider transition flex justify-center items-center">
+                            <i class="fa-solid fa-check-double mr-2 text-sm"></i> Marcar Listo / Despacho
+                       </button>`
+                    : `<button onclick="startPrep(${order.order_id})" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-3 text-[11px] uppercase tracking-wider transition flex justify-center items-center">
+                            <i class="fa-solid fa-play mr-2 text-sm"></i> Iniciar Preparación
+                       </button>`; // Alterna flujo de 2 pasos: Iniciar Preparación -> Marcar Listo
+
+                board.innerHTML += `
+                    <div class="bg-brand-bg border-2 ${borderColor} rounded-xl w-80 min-w-[20rem] flex-none flex flex-col shadow-2xl overflow-hidden relative">
+                        <div class="px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
+                            <div class="flex space-x-2 items-center flex-wrap gap-y-1">
+                                <span class="text-brand-yellow font-black text-xl tracking-tight">#${order.ticket_number || order.order_id}</span>
+                                ${destBadge}
+                            </div>
+                            <div class="${timerBg} px-2 py-1 rounded-md text-[11px] font-black flex items-center tracking-widest shadow-sm whitespace-nowrap">
+                                <i class="fa-solid ${isEvent ? 'fa-bell' : 'fa-stopwatch'} mr-1.5"></i> ${timeString}
+                            </div>
+                        </div>
+
+                        ${eventBanner}
+
+                        <div class="px-4 py-2.5 flex justify-between items-center border-b border-slate-800 text-xs bg-slate-900/20">
+                            <span class="text-slate-300 font-bold truncate pr-2 flex items-center"><i class="fa-solid fa-user text-slate-500 mr-2"></i> ${order.customer_name}</span>
+                            ${statusBadge}
+                        </div>
+
+                        <div class="p-3 overflow-y-auto flex-1 custom-scrollbar bg-[#0d1322]">
+                            ${itemsHtml}
+                        </div>
+
+                        <div class="p-0 border-t border-slate-800">
+                            ${actionButton}
+                        </div>
+                    </div>
+                `; // Ensambla tarjeta completa en el tablero
+            }); // Cierra iteración de órdenes
+        } // Cierra renderBoard
+
+        function startPrep(orderId) { // Marca la orden en estado 'preparando' y persiste en localStorage
+            prepOrders.add(orderId); // Añade al conjunto
+            localStorage.setItem('prepOrders', JSON.stringify([...prepOrders])); // Guarda en almacenamiento local
+            if(ordersData[orderId]) ordersData[orderId].status_ui = 'preparando'; // Actualiza estado en memoria
+            renderBoard(); // Refresca botón e insignia inmediatamente
+        } // Cierra startPrep
+
+        async function markReady(orderId) { // Notifica al backend que todos los platillos del pedido están listos para entrega en recepción
+            try { // Protege petición HTTP
+                prepOrders.delete(orderId); // Limpia estado preparando
+                delete orderTimes[orderId]; // Limpia tiempo inicial
+                localStorage.setItem('prepOrders', JSON.stringify([...prepOrders])); // Actualiza localStorage
+                localStorage.setItem('orderTimes', JSON.stringify(orderTimes)); // Actualiza localStorage
+                
+                await fetch(`/cocina/ready-all/${orderId}`, { method: 'POST' }); // Cambia estado de ítems en BD a 'listo'
+                fetchOrders(); // Recarga tablero inmediatamente sin esperar los 10s
+            } catch (err) { // Captura errores de red
+                console.error("Error marcando listo", err); // Registra en consola
+            } // Cierra try/catch
+        } // Cierra markReady
+        
+        fetchOrders(); // Carga inicial de comandas al abrir la pantalla
+        
+        // La conexión al servidor se mantiene en 10 seg
+        setInterval(fetchOrders, 10000); // Sincroniza nuevas comandas cada 10 segundos
+        
+        // Pero el cronómetro se actualiza visualmente cada segundo
+        setInterval(renderBoard, 1000); // Actualiza segundero y alertas de tiempo en tiempo real
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

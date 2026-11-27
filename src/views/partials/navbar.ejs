@@ -1,0 +1,15 @@
+<nav class="navbar navbar-light bg-white px-3 py-2 shadow-sm"> <!-- Define barra de navegación reutilizable con fondo blanco y sombra sutil para separar el encabezado del contenido -->
+  <a class="navbar-brand d-flex align-items-center" href="/"> <!-- Enlaza el logotipo a la raíz para permitir volver rápidamente a la pantalla principal -->
+    <img src="/img/logo/snacks-more.png" alt="Snacks & More" class="logo-navbar"> <!-- Muestra la identidad visual del negocio con tamaño controlado por clase -->
+  </a> <!-- Cierra enlace de marca -->
+  <div class="d-flex align-items-center gap-3"> <!-- Alinea verticalmente la insignia del usuario y el botón de salida con separación uniforme -->
+    <% if (typeof user !== 'undefined' && user) { %> <!-- Verifica de forma segura que exista una sesión activa antes de acceder a sus propiedades -->
+      <!-- Insignia de usuario activo -->
+      <span class="badge bg-info text-dark fs-6 py-2 px-3"> <!-- Destaca el nombre del operador actual con contraste alto -->
+        <%= user.name %> <!-- Renderiza únicamente el nombre del usuario autenticado -->
+      </span> <!-- Cierra insignia de usuario -->
+    <% } %> <!-- Finaliza validación de sesión -->
+    <!-- Botón de salir -->
+    <a href="/logout" class="btn btn-danger px-3 py-2">Salir</a> <!-- Permite cerrar la sesión actual de forma explícita y segura -->
+  </div> <!-- Cierra contenedor de controles derechos -->
+</nav> <!-- Cierra barra de navegación -->

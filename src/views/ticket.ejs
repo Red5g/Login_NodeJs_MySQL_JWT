@@ -1,0 +1,114 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con reglas de impresión @media print -->
+<html lang="es"> <!-- Define idioma español del comprobante de venta -->
+<head> <!-- Agrupa codificación, estilos térmicos y reglas de impresión antes de renderizar el ticket -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de productos y clientes -->
+    <title>Ticket — Snacks & More</title> <!-- Identifica el comprobante en la pestaña y en el encabezado de impresión del navegador -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"> <!-- Carga utilidades Flexbox y tipográficas de Bootstrap para alinear conceptos e importes -->
+    <style> /* Define estética de ticket térmico en pantalla y limpia elementos no imprimibles en papel */
+        body { background: #555; font-family: 'Courier New', Courier, monospace; } /* Usa fondo oscuro para contrastar el papel en pantalla y fuente monoespaciada tipo impresora térmica */
+        .ticket { /* Simula el ancho estándar de rollo térmico de 80mm */
+            width: 380px; /* Acota el ancho al formato de comprobante */
+            background: white; /* Simula papel blanco */
+            margin: 30px auto; /* Centra el recibo en pantalla con margen superior e inferior */
+            padding: 20px; /* Provee márgenes internos legibles */
+            box-shadow: 0 0 10px rgba(0,0,0,0.5); /* Destaca el recibo sobre el fondo gris */
+            font-size: 14px; /* Tamaño legible para lectura rápida en cocina y entrega */
+        } /* Cierra clase .ticket */
+        .ticket hr { border-top: 1px dashed #000; opacity: 1; } /* Imita líneas punteadas de corte/separación de impresora térmica */
+        .center { text-align: center; } /* Centra encabezados, logotipo y mensajes de despedida */
+        .item-name { font-weight: bold; } /* Resalta el nombre y cantidad de cada platillo ordenado */
+        .item-mods { font-size: 12px; padding-left: 10px; color: #333; } /* Indenta notas y personalizaciones debajo de su platillo padre */
+        .status-pendiente { color: #d9534f; font-weight: bold; } /* Destaca en rojo los platillos aún pendientes de preparación */
+        .status-entregado { color: #5cb85c; font-weight: bold; } /* Destaca en verde los platillos ya despachados */
+        @media print { /* Ajusta estilos exclusivamente cuando se envía a impresora física o PDF */
+            body { background: white; } /* Elimina fondo gris para ahorrar tinta */
+            .ticket { box-shadow: none; margin: 0; width: 100%; } /* Ajusta el recibo al ancho exacto del papel sin sombras */
+            .no-print { display: none !important; } /* Oculta botones de navegación e impresión en el papel impreso */
+        } /* Cierra reglas de impresión */
+    </style> <!-- Cierra estilos del ticket -->
+</head> <!-- Cierra cabecera -->
+<body> <!-- Cuerpo del comprobante -->
+    
+    <div class="ticket"> <!-- Contenedor principal del recibo imprimible -->
+        <div class="center"> <!-- Encabezado comercial del establecimiento -->
+            <img src="/img/logo/snacks-more.png" height="80" alt="Logo" style="filter: grayscale(100%); margin-bottom: 10px;"> <!-- Convierte logotipo a escala de grises para optimizar contraste en impresión térmica -->
+            <h3>SNACKS & MORE</h3> <!-- Razón comercial -->
+            <p>Catering and Events</p> <!-- Eslogan del negocio -->
+        </div> <!-- Cierra encabezado comercial -->
+        
+        <hr> <!-- Separador punteado -->
+        
+        <div> <!-- Metadatos de trazabilidad de la comanda -->
+            <div><strong>Ticket:</strong> <%= order.ticket_number %></div> <!-- Número consecutivo de comanda -->
+            <div><strong>Fecha:</strong> <%= new Date(order.created_at).toLocaleString() %></div> <!-- Marca temporal exacta del cobro -->
+            <div><strong>Cliente:</strong> <%= order.customer_name %></div> <!-- Nombre del cliente para llamado en mostrador -->
+            <div><strong>Mesa:</strong> <%= tableNumber ? tableNumber : 'PARA LLEVAR' %></div> <!-- Indica destino en comedor o empaque para llevar -->
+            <div><strong>Cajero:</strong> <%= order.cajero_name %></div> <!-- Registra el nombre del cajero responsable de la venta -->
+        </div> <!-- Cierra metadatos -->
+
+        <hr> <!-- Separador punteado -->
+
+        <% items.forEach(item => { %> <!-- Desglosa cada platillo adquirido junto con sus notas, modificaciones y estatus -->
+            <div class="mb-2"> <!-- Agrupa cada renglón de consumo -->
+                <div class="d-flex justify-content-between"> <!-- Alinea cantidad/nombre a la izquierda e importe a la derecha -->
+                    <span class="item-name"><%= item.quantity %>x <%= item.recipe_name %></span> <!-- Cantidad y nombre del producto -->
+                    <span>$<%= (item.quantity * item.unit_price).toFixed(2) %></span> <!-- Subtotal del renglón a 2 decimales -->
+                </div> <!-- Cierra fila principal del producto -->
+                <% if(item.notes) { %> <!-- Imprime instrucciones especiales solo si fueron capturadas -->
+                    <div class="item-mods"><%= item.notes %></div> <!-- Nota personalizada del cliente -->
+                <% } %> <!-- Cierra condición de notas -->
+                
+                <% if(item.mods && item.mods.length > 0) { %> <!-- Lista ingredientes agregados o retirados cuando existen personalizaciones -->
+                    <% item.mods.forEach(m => { %> <!-- Itera cada modificación -->
+                        <div class="item-mods"> <!-- Renglón indentado de modificación -->
+- <%= m.action === 'add' ? '+' : 'Sin' %> <%= m.ingredient_name %> <!-- Indica con '+' los extras añadidos y con 'Sin' los removidos -->
+                        </div> <!-- Cierra renglón de modificación -->
+                    <% }) %> <!-- Cierra iteración de modificaciones -->
+                <% } %> <!-- Cierra condición de modificaciones -->
+
+                <div class="item-mods mt-1"> <!-- Muestra estado actual de preparación/entrega por platillo -->
+                    Estatus: <span class="status-<%= item.status %>">[<%= item.status.toUpperCase() %>]</span> <!-- Etiqueta en mayúsculas con color según estatus -->
+                </div> <!-- Cierra línea de estatus -->
+            </div> <!-- Cierra bloque de ítem -->
+        <% }) %> <!-- Finaliza iteración de platillos -->
+
+        <hr> <!-- Separador punteado -->
+
+        <div class="d-flex justify-content-between" style="font-size: 18px; font-weight: bold;"> <!-- Destaca el monto total cobrado -->
+            <span>TOTAL:</span> <!-- Etiqueta total -->
+            <span>$<%= parseFloat(order.total).toFixed(2) %></span> <!-- Importe final formateado a 2 decimales -->
+        </div> <!-- Cierra bloque total -->
+
+        <hr> <!-- Separador punteado -->
+
+        <div> <!-- Desglosa forma de pago y cálculo de cambio si fue en efectivo -->
+            <div><strong>Método:</strong> <%= order.payment_method.toUpperCase() %></div> <!-- Medio de pago utilizado -->
+            <% if (order.payment_method === 'efectivo') { %> <!-- Muestra monto recibido y cambio únicamente en pagos en efectivo -->
+                <div><strong>Pagó con:</strong> $<%= parseFloat(order.amount_paid).toFixed(2) %></div> <!-- Efectivo entregado por el cliente -->
+                <div><strong>Cambio:</strong> $<%= (order.amount_paid - order.total).toFixed(2) %></div> <!-- Diferencia devuelta al cliente -->
+            <% } %> <!-- Cierra condición de efectivo -->
+        </div> <!-- Cierra bloque de pago -->
+
+        <hr> <!-- Separador punteado -->
+
+        <div class="center mt-3"> <!-- Pie legal y mensaje de cortesía del comprobante -->
+            <p class="text-danger fw-bold mb-1" style="font-size: 13px;">* No hay devoluciones o cancelaciones *</p> <!-- Política comercial visible para el cliente -->
+            <p>¡Gracias por su compra!</p> <!-- Mensaje de agradecimiento -->
+            <p style="font-size: 11px;">Snacks & More - Catering and Events</p> <!-- Firma comercial -->
+        </div> <!-- Cierra pie del ticket -->
+    </div> <!-- Cierra contenedor de ticket -->
+
+    <!-- BOTONES ÚNICOS -->
+    <div class="d-flex justify-content-center gap-2 mb-5 mt-3 no-print flex-wrap"> <!-- Controles operativos en pantalla ocultos durante la impresión -->
+        <a href="/caja" class="btn btn-primary">Nueva Comanda</a> <!-- Permite iniciar inmediatamente el siguiente pedido en caja -->
+        
+        <button onclick="window.print()" class="btn btn-secondary">Imprimir Ticket</button> <!-- Dispara el cuadro de impresión del navegador -->
+        
+        <!-- EL BOTÓN VOLVER SOLO SE MUESTRA SI EL ROL ES ADMINISTRADOR -->
+        <% if (typeof user !== 'undefined' && user.role === 'administrador') { %> <!-- Restringe el regreso al panel administrativo solo a administradores -->
+            <a href="/admin" class="btn btn-dark">Volver al Inicio</a> <!-- Retorna al tablero central de administración -->
+        <% } %> <!-- Cierra condición de rol -->
+    </div> <!-- Cierra barra de botones -->
+
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

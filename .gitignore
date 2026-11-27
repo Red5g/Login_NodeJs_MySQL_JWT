@@ -6,9 +6,12 @@ node_modules/
 .env
 src/env/.env
 
+# Respaldos de base de datos (contienen datos del negocio)
+respaldo_*.sql
+
 # Logs
 npm-debug.log*
 
 # Sistema operativo
 .DS_Store
-Thumbs.db
+Thumbs.dbDOCUMENTACION_PROYECTO.*

@@ -1,0 +1,395 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con tablas responsivas, Flexbox y almacenamiento local -->
+<html lang="es" class="light"> <!-- Define idioma español y clase base de tema claro antes de evaluar preferencias guardadas -->
+<head> <!-- Agrupa metadatos, configuración visual, tipografía e iconos antes de renderizar la interfaz -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de ingredientes y alertas -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adapta columnas y tablas en pantallas de escritorio y tabletas administrativas -->
+    <title>Ingredientes — Snacks & More</title> <!-- Identifica el catálogo de insumos en la pestaña del navegador -->
+    
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar tarjetas, insignias y modo oscuro sin compilación previa -->
+    <script> // Extiende Tailwind habilitando modo oscuro por clase y definiendo colores corporativos
+        tailwind.config = { // Define configuración personalizada
+            darkMode: 'class', // Controla el tema oscuro mediante la clase 'dark' en <html>
+            theme: { // Personaliza tokens visuales
+                extend: { // Conserva utilidades estándar
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }, // Establece Poppins como tipografía principal
+                    colors: { brand: { blue: '#2563eb', dark: '#0f172a', card: '#1e293b' } } // Define azul institucional y superficies oscuras
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración Tailwind
+    </script> <!-- Cierra script de Tailwind -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa grosores tipográficos para jerarquizar contadores, encabezados y costos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para categorías de menú, tipos de ingrediente y acciones CRUD -->
+    <script> // Aplica el tema oscuro guardado en localStorage o detectado del sistema antes del primer pintado
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Evalúa preferencia activa
+            document.documentElement.classList.add('dark'); // Activa modo oscuro inmediatamente evitando destellos blancos
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura tema claro
+        } // Cierra evaluación inicial
+    </script> <!-- Cierra script de tema -->
+</head> <!-- Cierra cabecera -->
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen"> <!-- Estructura el lienzo principal con transición suave entre temas -->
+
+    <!-- NAVBAR -->
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-3 flex justify-between items-center sticky top-0 z-50 shadow-sm"> <!-- Barra superior fija con identidad, operador activo, cambio de tema y retorno al inicio -->
+        <div class="flex items-center gap-3"> <!-- Agrupa logotipo y título del módulo -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Contenedor blanco para conservar contraste del logo en modo oscuro -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Logotipo corporativo -->
+            </div> <!-- Cierra contenedor logo -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4"> <!-- Separa visualmente marca y descripción del catálogo -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">CONFIGURACIÓN DE INGREDIENTES</h1> <!-- Título del módulo -->
+                <p class="text-[13px] text-slate-400 uppercase tracking-wider">Catálogo de Ingredientes y Reglas de Receta.</p> <!-- Subtítulo operativo -->
+            </div> <!-- Cierra textos -->
+        </div> <!-- Cierra grupo izquierdo -->
+        <div class="flex items-center gap-3"> <!-- Agrupa sesión, interruptor de tema y enlace de retorno -->
+            <span class="bg-brand-blue/10 text-brand-blue border border-brand-blue/20 px-4 py-2 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Identifica al administrador en sesión -->
+                <i class="fa-solid fa-user-shield mr-2 text-lg"></i> <%= user.name %> - <%= user.role %> <!-- Renderiza nombre y rol -->
+            </span> <!-- Cierra insignia usuario -->
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition"> <!-- Alterna tema claro/oscuro -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Icono dinámico luna/sol -->
+            </button> <!-- Cierra botón tema -->
+            <a href="/admin" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition"><i class="fa-solid fa-house mr-2"></i> Volver al inicio</a> <!-- Regresa al panel central -->
+        </div> <!-- Cierra grupo derecho -->
+    </nav> <!-- Cierra barra superior -->
+
+    <main class="max-w-7xl mx-auto px-6 py-8"> <!-- Centra y limita el ancho del área de gestión -->
+        
+        <!-- ALERTAS DE ESTADO DE ACCIONES -->
+        <% if (typeof estado !== 'undefined' && estado) { %> <!-- Muestra retroalimentación del servidor tras crear, editar o eliminar un ingrediente -->
+            <div class="mb-6 p-4 rounded-xl text-sm font-bold border flex items-center justify-between <%= estado.includes('error') || estado === 'duplicado' || estado === 'datos-invalidos' || estado === 'error-en-uso' ? 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/20' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20' %>"> <!-- Aplica paleta roja para errores/conflictos o verde para operaciones exitosas -->
+                <div> <!-- Contenedor del mensaje -->
+                    <% if (estado === 'creado') { %>✅ Ingrediente añadido correctamente al catálogo.<% } %> <!-- Confirma alta -->
+                    <% if (estado === 'actualizado') { %>✅ Ingrediente modificado correctamente.<% } %> <!-- Confirma edición -->
+                    <% if (estado === 'eliminado') { %>✅ Ingrediente eliminado correctamente.<% } %> <!-- Confirma baja -->
+                    <% if (estado === 'duplicado') { %>⚠️ El ingrediente ya existe en esa categoría.<% } %> <!-- Evita registros repetidos en la misma categoría -->
+                    <% if (estado === 'datos-invalidos') { %>⚠️ Por favor completa los campos requeridos.<% } %> <!-- Advierte campos incompletos -->
+                    <% if (estado === 'error-en-uso') { %>⚠️ No se puede eliminar: el ingrediente está siendo utilizado en recetas.<% } %> <!-- Protege integridad referencial con recetas activas -->
+                    <% if (estado === 'error') { %>⚠️ Ocurrió un error al procesar la solicitud.<% } %> <!-- Mensaje genérico de fallo -->
+                </div> <!-- Cierra mensaje -->
+                <button onclick="this.parentElement.remove()" class="text-xs font-bold px-2 py-1 hover:opacity-75">&times;</button> <!-- Permite descartar manualmente la notificación -->
+            </div> <!-- Cierra banner de estado -->
+        <% } %> <!-- Cierra verificación de estado -->
+
+        <!-- ENCABEZADO Y CONTADORES -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"> <!-- Título descriptivo y tarjetas métricas de distribución -->
+            <div> <!-- Bloque izquierdo de título -->
+                <h1 class="text-3xl font-black text-slate-800 dark:text-white flex items-center"> <!-- Encabezado principal -->
+                    <i class="fa-solid fa-leaf text-emerald-500 mr-3"></i> Catálogo General de Ingredientes <!-- Icono y texto -->
+                </h1> <!-- Cierra encabezado -->
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Estipula qué ingredientes son Fijos (base), Movibles (se quitan sin costo) o Extras (cobro extra).</p> <!-- Explica impacto en caja y cocina -->
+            </div> <!-- Cierra bloque izquierdo -->
+            <div class="flex gap-3 text-center"> <!-- Tarjetas KPI calculadas dinámicamente desde el arreglo ingredients -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 shadow-sm"> <!-- KPI Total -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase">Total</p> <!-- Etiqueta -->
+                    <p class="text-xl font-black text-brand-blue"><%= ingredients.length %></p> <!-- Conteo global -->
+                </div> <!-- Cierra KPI total -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 shadow-sm"> <!-- KPI Fijos -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase">Fijos</p> <!-- Etiqueta -->
+                    <p class="text-xl font-black text-slate-800 dark:text-white"><%= ingredients.filter(i => i.type === 'fijo').length %></p> <!-- Conteo de insumos fijos -->
+                </div> <!-- Cierra KPI fijos -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 shadow-sm"> <!-- KPI Movibles -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase">Movibles</p> <!-- Etiqueta -->
+                    <p class="text-xl font-black text-emerald-500"><%= ingredients.filter(i => i.type === 'movible').length %></p> <!-- Conteo de insumos removibles -->
+                </div> <!-- Cierra KPI movibles -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 shadow-sm"> <!-- KPI Extras -->
+                    <p class="text-[10px] font-bold text-slate-500 uppercase">Extras ($)</p> <!-- Etiqueta -->
+                    <p class="text-xl font-black text-amber-500"><%= ingredients.filter(i => i.type === 'extra').length %></p> <!-- Conteo de ingredientes con cargo adicional -->
+                </div> <!-- Cierra KPI extras -->
+            </div> <!-- Cierra bloque de contadores -->
+        </div> <!-- Cierra encabezado superior -->
+
+        <div class="flex flex-col lg:flex-row gap-8"> <!-- Divide formulario de alta (1/3) y listado agrupado por categoría (2/3) -->
+            <!-- COLUMNA IZQUIERDA: FORMULARIO CREAR -->
+            <div class="w-full lg:w-1/3"> <!-- Columna izquierda -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 sticky top-24"> <!-- Mantiene fijo el formulario de registro mientras se consulta la lista -->
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 dark:border-slate-700 pb-4"> <!-- Cabecera del formulario -->
+                        <div class="w-10 h-10 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center text-lg"> <!-- Icono circular -->
+                            <i class="fa-solid fa-plus"></i> <!-- Símbolo agregar -->
+                        </div> <!-- Cierra icono -->
+                        <div> <!-- Títulos de tarjeta -->
+                            <h2 class="font-bold text-lg">Nuevo Ingrediente</h2> <!-- Título -->
+                            <p class="text-xs text-slate-500">Registra insumos y sus reglas</p> <!-- Subtítulo -->
+                        </div> <!-- Cierra textos -->
+                    </div> <!-- Cierra cabecera -->
+
+                    <form action="/admin/ingredients" method="POST" class="space-y-4 text-sm"> <!-- Envía nuevo insumo al controlador administrativo -->
+                        <div> <!-- Campo nombre -->
+                            <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Nombre del Ingrediente <span class="text-red-500">*</span></label> <!-- Etiqueta obligatoria -->
+                            <div class="relative"> <!-- Permite posicionar icono dentro del campo -->
+                                <i class="fa-solid fa-pen absolute left-3 top-3 text-slate-400"></i> <!-- Icono decorativo -->
+                                <input type="text" name="name" required placeholder="Ej. Queso Cheddar Extra, Pepinillos..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-10 pr-4 py-2.5 focus:ring-2 focus:ring-brand-blue focus:border-brand-blue outline-none transition"> <!-- Input nombre -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra campo nombre -->
+
+                        <div> <!-- Campo tipo de regla -->
+                            <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Tipo de Ingrediente <span class="text-red-500">*</span></label> <!-- Etiqueta -->
+                            <select name="type" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand-blue outline-none transition cursor-pointer"> <!-- Define comportamiento en POS -->
+                                <option value="movible">Movible (Removible sin costo extra)</option> <!-- Permite quitar en comanda -->
+                                <option value="fijo">Fijo (No removible)</option> <!-- Bloqueado para remoción -->
+                                <option value="extra">Adicional / Extra (Genera cobro extra)</option> <!-- Suma cargo adicional al precio del platillo -->
+                            </select> <!-- Cierra selector tipo -->
+                            <p class="text-[11px] text-amber-500 font-semibold mt-1"><i class="fa-solid fa-lightbulb"></i> Movible: El cliente puede pedir quitarlo en caja.</p> <!-- Tip operativo -->
+                        </div> <!-- Cierra campo tipo -->
+
+                        <div> <!-- Campo categoría del menú -->
+                            <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Categoría del Menú <span class="text-red-500">*</span></label> <!-- Etiqueta -->
+                            <select name="category" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand-blue outline-none transition cursor-pointer"> <!-- Asocia el insumo a una familia de platillos -->
+                                <option value="hamburguesa">🍔 Hamburguesas</option> <!-- Categoría hamburguesas -->
+                                <option value="alitas">🍗 Alitas</option> <!-- Categoría alitas -->
+                                <option value="pizza">🍕 Pizzas</option> <!-- Categoría pizzas -->
+                                <option value="bebida">🥤 Bebidas</option> <!-- Categoría bebidas -->
+                                <option value="malteada">🍦 Malteadas</option> <!-- Categoría malteadas -->
+                                <option value="temporada">🎃 Temporada (Especiales)</option> <!-- Categoría temporada -->
+                            </select> <!-- Cierra selector categoría -->
+                        </div> <!-- Cierra campo categoría -->
+
+                        <div> <!-- Campo costo extra -->
+                            <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Costo Extra ($ MXN)</label> <!-- Etiqueta -->
+                            <div class="relative"> <!-- Posiciona símbolo monetario -->
+                                <span class="absolute left-3 top-3 text-slate-400 font-bold">$</span> <!-- Prefijo moneda -->
+                                <input type="number" name="extra_cost" step="0.01" min="0" value="0" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-8 pr-4 py-2.5 focus:ring-2 focus:ring-brand-blue outline-none transition"> <!-- Permite tarifas adicionales con centavos -->
+                            </div> <!-- Cierra contenedor relativo -->
+                        </div> <!-- Cierra campo costo -->
+
+                        <button type="submit" class="w-full bg-brand-blue hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition shadow-md mt-2 flex justify-center items-center"> <!-- Botón guardar -->
+                            <i class="fa-solid fa-circle-plus mr-2"></i> Agregar al Catálogo <!-- Icono y etiqueta -->
+                        </button> <!-- Cierra botón submit -->
+                    </form> <!-- Cierra formulario creación -->
+                </div> <!-- Cierra tarjeta fija -->
+            </div> <!-- Cierra columna izquierda -->
+
+            <!-- COLUMNA DERECHA: LISTADO -->
+            <div class="w-full lg:w-2/3 space-y-6"> <!-- Columna derecha -->
+                
+                <!-- BUSCADOR Y FILTROS -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row gap-3"> <!-- Barra combinada de búsqueda por texto y filtro por tipo -->
+                    <div class="relative flex-1"> <!-- Campo de búsqueda -->
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-3 text-slate-400"></i> <!-- Icono lupa -->
+                        <input type="text" id="search-input" onkeyup="filterTable()" placeholder="Buscar ingrediente (ej. Catsup, Jalapeño)..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-11 pr-4 py-2 text-sm focus:outline-none focus:border-brand-blue transition"> <!-- Filtra filas en tiempo real al escribir -->
+                    </div> <!-- Cierra buscador -->
+                    <div class="flex bg-slate-100 dark:bg-slate-900 rounded-xl p-1 text-xs font-bold"> <!-- Botones segmentados por regla -->
+                        <button onclick="filterType('todos', this)" class="type-btn px-4 py-2 rounded-lg bg-slate-800 text-white transition">Todos</button> <!-- Muestra todos -->
+                        <button onclick="filterType('fijo', this)" class="type-btn px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition">Fijos</button> <!-- Filtra fijos -->
+                        <button onclick="filterType('movible', this)" class="type-btn px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition">Movibles</button> <!-- Filtra movibles -->
+                        <button onclick="filterType('extra', this)" class="type-btn px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition">Extras ($)</button> <!-- Filtra extras -->
+                    </div> <!-- Cierra grupo de botones -->
+                </div> <!-- Cierra barra de filtros -->
+
+                <!-- LISTA DE CATEGORÍAS -->
+                <div id="ingredients-list" class="space-y-6"> <!-- Contenedor de tarjetas agrupadas por categoría del menú -->
+                    <%
+                        const categorias = [ // Define metadatos visuales (nombre, icono y color) para agrupar ordenadamente los insumos
+                            { id: 'hamburguesa', nombre: 'Hamburguesas', icon: 'fa-burger', bg: 'bg-orange-500' }, // Grupo hamburguesas
+                            { id: 'alitas', nombre: 'Alitas', icon: 'fa-drumstick-bite', bg: 'bg-red-500' }, // Grupo alitas
+                            { id: 'pizza', nombre: 'Pizzas', icon: 'fa-pizza-slice', bg: 'bg-amber-500' }, // Grupo pizzas
+                            { id: 'bebida', nombre: 'Bebidas', icon: 'fa-mug-hot', bg: 'bg-blue-500' }, // Grupo bebidas
+                            { id: 'malteada', nombre: 'Malteadas', icon: 'fa-mug-hot', bg: 'bg-purple-500' }, // Grupo malteadas
+                            { id: 'temporada', nombre: 'Temporada (Especiales)', icon: 'fa-snowflake', bg: 'bg-pink-500' } // Grupo temporada
+                        ]; // Cierra arreglo de categorías
+                    %> <!-- Cierra scriptlet de categorías -->
+
+                    <% categorias.forEach(cat => { // Itera cada categoría para construir su bloque independiente
+                        const listaCat = ingredients.filter(i => i.category === cat.id || (i.category === null && cat.id === 'hamburguesa')); // Asigna registros legados sin categoría a hamburguesas por compatibilidad
+                        if(listaCat.length === 0) return; // Omite categorías sin ingredientes registrados
+                    %> <!-- Cierra preparación de categoría -->
+                        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden category-group"> <!-- Tarjeta contenedora de una categoría -->
+                            <!-- Cabecera Categoría -->
+                            <div class="p-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50"> <!-- Encabezado con icono y total de ítems -->
+                                <div class="flex items-center gap-3"> <!-- Agrupa icono y título -->
+                                    <div class="w-10 h-10 rounded-xl <%= cat.bg %> text-white flex items-center justify-center text-lg shadow-sm"> <!-- Insignia cromática de categoría -->
+                                        <i class="fa-solid <%= cat.icon %>"></i> <!-- Icono temático -->
+                                    </div> <!-- Cierra insignia -->
+                                    <div> <!-- Título y conteo -->
+                                        <h3 class="font-black text-lg text-slate-800 dark:text-white leading-tight"><%= cat.nombre %></h3> <!-- Nombre de categoría -->
+                                        <p class="text-xs text-slate-500 font-semibold"><%= listaCat.length %> ingredientes configurados</p> <!-- Subtítulo con cantidad -->
+                                    </div> <!-- Cierra textos -->
+                                </div> <!-- Cierra bloque izquierdo -->
+                                <span class="bg-blue-100 text-brand-blue text-xs font-bold px-3 py-1 rounded-full"><%= listaCat.length %> Items</span> <!-- Píldora contadora -->
+                            </div> <!-- Cierra cabecera de categoría -->
+                            
+                            <!-- Tabla -->
+                            <table class="w-full text-left text-sm"> <!-- Tabla de ingredientes de la categoría -->
+                                <thead class="text-[11px] uppercase text-slate-400 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700"> <!-- Cabecera de columnas -->
+                                    <tr> <!-- Fila encabezados -->
+                                        <th class="px-6 py-3 font-bold">Nombre</th> <!-- Columna nombre -->
+                                        <th class="px-6 py-3 font-bold">Tipo</th> <!-- Columna regla -->
+                                        <th class="px-6 py-3 font-bold">Costo Extra</th> <!-- Columna precio extra -->
+                                        <th class="px-6 py-3 font-bold text-right">Acciones</th> <!-- Columna editar/eliminar -->
+                                    </tr> <!-- Cierra fila encabezados -->
+                                </thead> <!-- Cierra thead -->
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-700"> <!-- Filas de ingredientes -->
+                                    <% listaCat.forEach(ing => { %> <!-- Recorre insumos de esta categoría -->
+                                        <tr class="ingredient-row hover:bg-slate-50 dark:hover:bg-slate-800/50 transition" data-name="<%= ing.name.toLowerCase() %>" data-type="<%= ing.type %>"> <!-- Indexa nombre y tipo en atributos data-* para filtrado instantáneo -->
+                                            <td class="px-6 py-4 font-bold text-slate-700 dark:text-slate-300"><%= ing.name %></td> <!-- Nombre del insumo -->
+                                            <td class="px-6 py-4"> <!-- Insignia visual según regla -->
+                                                <% if(ing.type === 'fijo') { %> <!-- Estilo neutro con candado para fijos -->
+                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600"><i class="fa-solid fa-lock mr-1"></i> Fijo</span>
+                                                <% } else if(ing.type === 'movible') { %> <!-- Estilo verde para movibles -->
+                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20"><i class="fa-solid fa-rotate-left mr-1"></i> Movible</span>
+                                                <% } else { %> <!-- Estilo ámbar para extras con cobro -->
+                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20"><i class="fa-solid fa-plus mr-1"></i> Extra</span>
+                                                <% } %> <!-- Cierra condición de insignia -->
+                                            </td> <!-- Cierra celda tipo -->
+                                            <td class="px-6 py-4 font-black <%= ing.type === 'extra' ? 'text-amber-500' : 'text-slate-400' %>"> <!-- Resalta costo en ámbar solo si aplica cargo extra -->
+                                                <%= ing.type === 'extra' ? '+$' : '$' %><%= parseFloat(ing.extra_cost).toFixed(2) %> <!-- Formatea importe a 2 decimales -->
+                                            </td> <!-- Cierra celda costo -->
+                                            <td class="px-6 py-4 text-right space-x-2"> <!-- Botones de mantenimiento -->
+                                                <!-- Botón Editar -->
+                                                <button type="button" class="btn-edit text-slate-400 hover:text-brand-blue transition"
+                                                    data-id="<%= ing.id %>" 
+                                                    data-name="<%= ing.name %>" 
+                                                    data-type="<%= ing.type %>" 
+                                                    data-category="<%= ing.category %>" 
+                                                    data-extra_cost="<%= parseFloat(ing.extra_cost).toFixed(2) %>"> <!-- Almacena datos en atributos seguros evitando problemas de comillas en onclick -->
+                                                    <i class="fa-solid fa-pen-to-square text-lg"></i> <!-- Icono editar -->
+                                                </button> <!-- Cierra botón editar -->
+                                                <a href="/admin/ingredients/<%= ing.id %>/delete" onclick="return confirm('¿Eliminar ingrediente?')" class="text-slate-400 hover:text-red-500 transition"><i class="fa-solid fa-trash"></i></a> <!-- Solicita confirmación antes de borrar -->
+                                            </td> <!-- Cierra celda acciones -->
+                                        </tr> <!-- Cierra fila de ingrediente -->
+                                    <% }) %> <!-- Cierra bucle de ingredientes -->
+                                </tbody> <!-- Cierra tbody -->
+                            </table> <!-- Cierra tabla -->
+                        </div> <!-- Cierra tarjeta de categoría -->
+                    <% }) %> <!-- Cierra bucle de categorías -->
+                </div> <!-- Cierra lista de categorías -->
+            </div> <!-- Cierra columna derecha -->
+        </div> <!-- Cierra layout principal -->
+    </main> <!-- Cierra contenedor main -->
+
+    <!-- MODAL DE EDICIÓN CON TAILWIND -->
+    <div id="editIngredientModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4"> <!-- Overlay modal centrado con desenfoque -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700"> <!-- Caja de diálogo -->
+            <div class="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-700 pb-3"> <!-- Cabecera del modal -->
+                <h3 class="font-bold text-lg text-slate-800 dark:text-white">Editar Ingrediente</h3> <!-- Título -->
+                <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold">&times;</button> <!-- Botón cerrar -->
+            </div> <!-- Cierra cabecera -->
+
+            <form id="editForm" action="" method="POST" class="space-y-4 text-sm"> <!-- Formulario dinámico cuya ruta se asigna al abrir el modal -->
+                <div> <!-- Campo nombre -->
+                    <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Nombre del Ingrediente</label> <!-- Etiqueta -->
+                    <input type="text" id="edit-name" name="name" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-blue"> <!-- Input nombre -->
+                </div> <!-- Cierra campo nombre -->
+
+                <div> <!-- Campo tipo -->
+                    <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Tipo de Ingrediente</label> <!-- Etiqueta -->
+                    <select id="edit-type" name="type" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-blue"> <!-- Selector tipo -->
+                        <option value="movible">Movible (Removible sin costo extra)</option> <!-- Opción movible -->
+                        <option value="fijo">Fijo (No removible)</option> <!-- Opción fijo -->
+                        <option value="extra">Adicional / Extra (Genera cobro extra)</option> <!-- Opción extra -->
+                    </select> <!-- Cierra selector -->
+                </div> <!-- Cierra campo tipo -->
+
+                <div> <!-- Campo categoría -->
+                    <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Categoría</label> <!-- Etiqueta -->
+                    <select id="edit-category" name="category" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-blue"> <!-- Selector categoría -->
+                        <option value="hamburguesa">🍔 Hamburguesas</option> <!-- Opción hamburguesa -->
+                        <option value="alitas">🍗 Alitas</option> <!-- Opción alitas -->
+                        <option value="pizza">🍕 Pizzas</option> <!-- Opción pizza -->
+                        <option value="bebida">🥤 Bebidas</option> <!-- Opción bebida -->
+                        <option value="malteada">🍦 Malteadas</option> <!-- Opción malteada -->
+                        <option value="temporada">🎃 Temporada (Especiales)</option> <!-- Opción temporada -->
+                    </select> <!-- Cierra selector -->
+                </div> <!-- Cierra campo categoría -->
+
+                <div> <!-- Campo costo extra -->
+                    <label class="font-bold text-slate-600 dark:text-slate-300 mb-1 block">Costo Extra ($ MXN)</label> <!-- Etiqueta -->
+                    <input type="number" id="edit-extra_cost" name="extra_cost" step="0.01" min="0" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-blue"> <!-- Input costo -->
+                </div> <!-- Cierra campo costo -->
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-700"> <!-- Botones de acción -->
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold text-slate-700 dark:text-slate-300">Cancelar</button> <!-- Cancela edición -->
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-brand-blue hover:bg-blue-700 text-white font-bold">Guardar Cambios</button> <!-- Envía cambios -->
+                </div> <!-- Cierra botones -->
+            </form> <!-- Cierra formulario edición -->
+        </div> <!-- Cierra diálogo -->
+    </div> <!-- Cierra modal -->
+
+    <script> // Inicia lógica de tema, filtrado combinado y modal de edición
+        // Toggle Dark Mode
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón alternador
+        const themeIcon = document.getElementById('theme-icon'); // Icono de tema
+        if (document.documentElement.classList.contains('dark')) { // Sincroniza icono si se inició en modo oscuro
+            themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia a sol
+            themeIcon.classList.add('text-yellow-400'); // Color amarillo
+        } // Cierra sincronización inicial
+        themeToggleBtn.addEventListener('click', () => { // Alterna clase dark y guarda preferencia en localStorage
+            document.documentElement.classList.toggle('dark'); // Cambia estado de clase
+            if (document.documentElement.classList.contains('dark')) { // Rama oscura
+                localStorage.setItem('theme', 'dark'); // Guarda preferencia oscura
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Muestra sol
+                themeIcon.classList.add('text-yellow-400'); // Color amarillo
+            } else { // Rama clara
+                localStorage.setItem('theme', 'light'); // Guarda preferencia clara
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Muestra luna
+                themeIcon.classList.remove('text-yellow-400'); // Quita amarillo
+            } // Cierra alternancia
+        }); // Cierra evento click
+
+        // Lógica de Filtros (Buscador y Botones)
+        let currentTypeFilter = 'todos'; // Almacena el filtro activo de tipo de ingrediente
+
+        function filterType(type, btn) { // Actualiza el botón activo de tipo y ejecuta el filtrado combinado
+            currentTypeFilter = type; // Guarda tipo elegido
+            document.querySelectorAll('.type-btn').forEach(b => { // Restaura estilo neutro en todos los botones
+                b.className = "type-btn px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition";
+            }); // Cierra reset
+            btn.className = "type-btn px-4 py-2 rounded-lg bg-slate-800 text-white transition"; // Resalta botón seleccionado
+            filterTable(); // Aplica filtro en tabla
+        } // Cierra filterType
+
+        function filterTable() { // Evalúa búsqueda por texto y tipo simultáneamente, ocultando tarjetas de categorías sin resultados
+            const searchText = document.getElementById('search-input').value.toLowerCase(); // Texto buscado en minúsculas
+            const rows = document.querySelectorAll('.ingredient-row'); // Todas las filas de ingredientes
+
+            rows.forEach(row => { // Evalúa visibilidad de cada fila
+                const name = row.getAttribute('data-name'); // Nombre en minúsculas
+                const type = row.getAttribute('data-type'); // Tipo de ingrediente
+                
+                const matchesSearch = name.includes(searchText); // Coincidencia con texto
+                const matchesType = currentTypeFilter === 'todos' || type === currentTypeFilter; // Coincidencia con pestaña de tipo
+
+                if (matchesSearch && matchesType) { // Muestra fila si cumple ambas condiciones
+                    row.style.display = ''; // Restaura visualización estándar de tabla
+                } else { // Oculta fila si no coincide
+                    row.style.display = 'none'; // Oculta fila
+                } // Cierra evaluación de fila
+            }); // Cierra iteración de filas
+
+            // Ocultar contenedores de categoría vacíos
+            document.querySelectorAll('.category-group').forEach(group => { // Revisa cada tarjeta de categoría
+                let hasVisible = false; // Bandera de filas visibles
+                group.querySelectorAll('.ingredient-row').forEach(r => { if(r.style.display !== 'none') hasVisible = true; }); // Detecta si al menos un insumo permanece visible
+                group.style.display = hasVisible ? 'block' : 'none'; // Oculta la tarjeta completa si quedó vacía
+            }); // Cierra revisión de grupos
+        } // Cierra filterTable
+
+        // Lógica para Abrir y Llenar el Modal de Edición
+        const editModal = document.getElementById('editIngredientModal'); // Contenedor del modal
+        const editForm = document.getElementById('editForm'); // Formulario interno
+
+        document.querySelectorAll('.btn-edit').forEach(btn => { // Vincula evento de apertura a cada botón de edición
+            btn.addEventListener('click', () => { // Extrae atributos data-* y precarga los campos del modal
+                const id = btn.getAttribute('data-id'); // ID del ingrediente
+                const name = btn.getAttribute('data-name'); // Nombre actual
+                const type = btn.getAttribute('data-type'); // Tipo actual
+                const category = btn.getAttribute('data-category'); // Categoría actual
+                const extraCost = btn.getAttribute('data-extra_cost'); // Costo extra actual
+
+                editForm.action = `/admin/ingredients/${id}`; // Apunta el POST al endpoint de actualización del registro
+
+                document.getElementById('edit-name').value = name; // Rellena nombre
+                document.getElementById('edit-type').value = type; // Rellena tipo
+                document.getElementById('edit-category').value = category || 'hamburguesa'; // Rellena categoría con respaldo
+                document.getElementById('edit-extra_cost').value = extraCost; // Rellena costo extra
+
+                editModal.classList.remove('hidden'); // Hace visible el overlay
+                editModal.classList.add('flex'); // Activa centrado Flexbox
+            }); // Cierra listener de edición
+        }); // Cierra asignación de eventos
+
+        function closeEditModal() { // Oculta el modal de edición restaurando sus clases iniciales
+            editModal.classList.add('hidden'); // Oculta overlay
+            editModal.classList.remove('flex'); // Retira Flexbox activo
+        } // Cierra closeEditModal
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->

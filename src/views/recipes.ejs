@@ -1,0 +1,196 @@
+<!DOCTYPE html> <!-- Activa el estándar HTML5 para asegurar compatibilidad con Grid, Flexbox y transiciones modernas -->
+<html lang="es" class="light"> <!-- Define idioma español y tema claro base antes de evaluar preferencias guardadas -->
+<head> <!-- Agrupa metadatos, fuentes y configuración visual antes de pintar el catálogo -->
+    <meta charset="UTF-8"> <!-- Evita corrupción de acentos y caracteres especiales en nombres de platillos -->
+    <title>Recetas y Menú — Snacks & More</title> <!-- Identifica el catálogo maestro de platillos en el navegador -->
+    <script src="https://cdn.tailwindcss.com"></script> <!-- Carga Tailwind CSS para maquetar tarjetas responsivas sin compilación previa -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> <!-- Importa los pesos tipográficos necesarios para destacar precios, títulos y etiquetas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> <!-- Provee iconografía para filtros por categoría, búsqueda y acciones -->
+    <script> // Extiende Tailwind con colores de marca y restaura el tema oscuro/claro antes del primer renderizado
+        tailwind.config = { // Define tokens personalizados
+            darkMode: 'class', // Controla modo oscuro mediante clase explícita en <html>
+            theme: { // Personaliza tema corporativo
+                extend: { // Conserva utilidades estándar
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }, // Aplica Poppins en toda la interfaz
+                    colors: { brand: { blue: '#2563eb', dark: '#0f172a', card: '#1e293b' } } // Centraliza colores corporativos
+                } // Cierra extend
+            } // Cierra theme
+        } // Cierra configuración Tailwind
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { // Respeta elección previa o preferencia del sistema operativo
+            document.documentElement.classList.add('dark'); // Activa modo oscuro
+        } else { // Mantiene tema claro
+            document.documentElement.classList.remove('dark'); // Asegura limpieza de clase dark
+        } // Cierra evaluación de tema
+    </script> <!-- Cierra script de configuración -->
+</head> <!-- Cierra cabecera -->
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300 min-h-screen"> <!-- Asegura altura mínima completa y transiciones suaves entre temas -->
+
+    <!-- NAVBAR MODIFICADO -->
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-sm"> <!-- Mantiene fija la navegación superior al explorar catálogos extensos -->
+        <div class="flex items-center gap-4"> <!-- Agrupa logotipo y descripción del módulo -->
+            <div class="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center"> <!-- Provee contraste blanco para preservar los colores originales del logo -->
+                <img src="/img/logo/snacks-more.png" alt="Logo" class="h-16"> <!-- Identidad visual de marca -->
+            </div> <!-- Cierra contenedor de logo -->
+            <div class="border-l border-slate-300 dark:border-slate-600 pl-4"> <!-- Separa marca del encabezado del módulo -->
+                <h1 class="font-black text-base tracking-wide text-brand-blue">RECETAS Y MENÚ</h1> <!-- Comunica el alcance operativo de la pantalla -->
+                <p class="text-[13px] text-slate-400 uppercase tracking-wider">Catálogo de Recetas, Platillos y Temporadas.</p> <!-- Resume el contenido administrado -->
+            </div> <!-- Cierra bloque de títulos -->
+        </div> <!-- Cierra bloque izquierdo -->
+        <div class="flex items-center gap-3"> <!-- Agrupa usuario autenticado, selector de tema y retorno -->
+            <span class="bg-brand-blue/10 text-brand-blue border border-brand-blue/20 px-4 py-2 rounded-lg text-sm font-bold flex items-center capitalize"> <!-- Muestra únicamente el nombre del usuario autenticado -->
+                <i class="fa-solid fa-user-shield mr-2 text-lg"></i> <%= user.name %> <!-- Renderiza el nombre sin exponer el rol -->
+            </span> <!-- Cierra insignia de usuario -->
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center hover:bg-slate-200 transition"> <!-- Permite adaptar el brillo de pantalla según iluminación del local -->
+                <i id="theme-icon" class="fa-solid fa-moon text-slate-600 dark:text-yellow-400"></i> <!-- Refleja el tema alternativo disponible -->
+            </button> <!-- Cierra botón de tema -->
+            <a href="/admin" class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition"><i class="fa-solid fa-house mr-2"></i> Volver al inicio</a> <!-- Permite regresar rápidamente al panel principal -->
+        </div> <!-- Cierra controles derechos -->
+    </nav> <!-- Cierra barra de navegación -->
+
+    <main class="max-w-7xl mx-auto px-6 py-8"> <!-- Centra y limita el ancho de la galería para lectura cómoda -->
+        
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4"> <!-- Alinea encabezado descriptivo con acción principal de alta -->
+            <div> <!-- Título y subtítulo -->
+                <h1 class="text-3xl font-black text-slate-800 dark:text-white flex items-center"> <!-- Título principal -->
+                    <i class="fa-solid fa-book-open text-brand-blue mr-3"></i> Catálogo de Recetas <!-- Icono de recetario -->
+                </h1> <!-- Cierra título -->
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Crea, modifica y gestiona las recetas activas del menú regular y ediciones especiales de temporada.</p> <!-- Clarifica alcance administrativo -->
+            </div> <!-- Cierra bloque izquierdo -->
+            <a href="/admin/recipes/new" class="bg-brand-blue hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md transition flex items-center"> <!-- Acceso directo para registrar un nuevo platillo -->
+                <i class="fa-solid fa-plus mr-2"></i> Nueva Receta <!-- Etiqueta de acción -->
+            </a> <!-- Cierra botón de alta -->
+        </div> <!-- Cierra encabezado -->
+
+        <% if (typeof estado !== 'undefined' && estado) { %> <!-- Evalúa de forma segura si el backend envió estado de retroalimentación -->
+            <div id="status-alert" class="mb-6 p-4 rounded-xl text-sm font-bold border flex items-center justify-between transition-opacity duration-500 <%= estado.includes('error') ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200' %>"> <!-- Adapta estilo visual y prepara desvanecimiento automático de 4 segundos -->
+                <div> <!-- Contenedor del mensaje -->
+                    <% if (estado === 'creado') { %>✅ Receta creada exitosamente.<% } %> <!-- Confirma registro nuevo -->
+                    <% if (estado === 'actualizado') { %>✅ Receta actualizada.<% } %> <!-- Confirma modificación guardada -->
+                    <% if (estado === 'eliminado') { %>✅ Receta eliminada.<% } %> <!-- Confirma eliminación -->
+                    <% if (estado.includes('error')) { %>⚠️ Ocurrió un error al procesar la solicitud.<% } %> <!-- Mensaje de respaldo ante fallos -->
+                </div> <!-- Cierra texto -->
+                <button onclick="this.parentElement.remove()" class="text-xs font-bold px-2 py-1 hover:opacity-75">&times;</button> <!-- Permite cerrar manualmente antes de los 4 segundos -->
+            </div> <!-- Cierra banner de estado -->
+        <% } %> <!-- Finaliza bloque de alertas -->
+
+        <!-- FILTROS -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row justify-between gap-3 mb-8"> <!-- Agrupa pestañas de filtrado por categoría y búsqueda por nombre -->
+            <div class="flex space-x-2 overflow-x-auto pb-2 md:pb-0"> <!-- Permite desplazamiento horizontal en pantallas compactas sin romper el diseño -->
+                <a href="/admin/recipes" onclick="event.preventDefault(); window.location.replace(this.href);" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold <%= !category ? 'bg-brand-blue text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700' %> whitespace-nowrap">Todas</a> <!-- Usa location.replace para evitar apilar filtros en el botón Atrás del navegador -->
+                <a href="/admin/recipes?category=hamburguesa" onclick="event.preventDefault(); window.location.replace(this.href);" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold <%= category === 'hamburguesa' ? 'bg-brand-blue text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700' %> whitespace-nowrap"><i class="fa-solid fa-burger mr-1"></i> Hamburguesas</a> <!-- Filtra hamburguesas -->
+                <a href="/admin/recipes?category=pizza" onclick="event.preventDefault(); window.location.replace(this.href);" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold <%= category === 'pizza' ? 'bg-brand-blue text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700' %> whitespace-nowrap"><i class="fa-solid fa-pizza-slice mr-1"></i> Pizzas</a> <!-- Filtra pizzas -->
+                <a href="/admin/recipes?category=alitas" onclick="event.preventDefault(); window.location.replace(this.href);" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold <%= category === 'alitas' ? 'bg-brand-blue text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700' %> whitespace-nowrap"><i class="fa-solid fa-drumstick-bite mr-1"></i> Alitas</a> <!-- Filtra alitas -->
+                <a href="/admin/recipes?category=bebida" onclick="event.preventDefault(); window.location.replace(this.href);" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold <%= category === 'bebida' ? 'bg-brand-blue text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700' %> whitespace-nowrap"><i class="fa-solid fa-mug-hot mr-1"></i> Bebidas</a> <!-- Filtra bebidas -->
+                <a href="/admin/recipes?category=malteada" onclick="event.preventDefault(); window.location.replace(this.href);" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold <%= category === 'malteada' ? 'bg-brand-blue text-white' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700' %> whitespace-nowrap"><i class="fa-solid fa-ice-cream mr-1"></i> Malteadas</a> <!-- Filtra malteadas -->
+                <a href="/admin/recipes?category=temporada" onclick="event.preventDefault(); window.location.replace(this.href);" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold <%= category === 'temporada' ? 'bg-amber-500 text-white' : 'text-amber-600 bg-amber-50 hover:bg-amber-100' %> whitespace-nowrap"><i class="fa-solid fa-snowflake mr-1"></i> Temporada</a> <!-- Destaca en ámbar las ediciones especiales -->
+            </div> <!-- Cierra pestañas de categorías -->
+            
+            <form action="/admin/recipes" method="GET" class="relative w-full md:w-64"> <!-- Envía consulta de búsqueda al servidor -->
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i> <!-- Icono decorativo de lupa -->
+                <input type="text" name="search" value="<%= search %>" placeholder="Buscar receta..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-brand-blue transition"> <!-- Conserva el término buscado tras recargar -->
+            </form> <!-- Cierra buscador -->
+        </div> <!-- Cierra barra de filtros -->
+
+        <!-- GRID DE RECETAS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"> <!-- Organiza las tarjetas de platillos en una cuadrícula responsiva de hasta 3 columnas -->
+            <% recipes.forEach(r => { // Itera cada receta recuperada del catálogo
+                const ingredientList = r.ingredient_names ? r.ingredient_names.split('||') : []; // Separa nombres concatenados por delimitador seguro evitando cortes si un ingrediente tiene comas
+                const defaultImg = '/img/menu/default.png'; // Imagen de respaldo cuando la receta carece de URL o falla su carga
+                const imgSrc = r.image || defaultImg; // Selecciona imagen disponible
+
+                // CORRECCIÓN DE PRECIO: Si es pizza, mostrar el precio más bajo de sus tamaños
+                let displayPrice = parseFloat(r.base_price) || 0; // Toma precio base por defecto
+                if (r.category === 'pizza') { // Calcula precio inicial ("desde") para pizzas multi-tamaño
+                    const prices = [r.price_chica, r.price_mediana, r.price_familiar].map(p => parseFloat(p) || 0).filter(p => p > 0); // Filtra solo tamaños configurados mayores a cero
+                    if (prices.length > 0) displayPrice = Math.min(...prices); // Obtiene tarifa mínima disponible
+                } // Cierra ajuste de precio para pizza
+            %> <!-- Cierra preparación de datos de tarjeta -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl overflow-hidden shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col hover:shadow-lg transition group"> <!-- Tarjeta de platillo con altura uniforme mediante flex-col -->
+                    <div class="h-56 relative overflow-hidden bg-slate-200 dark:bg-slate-900 flex items-center justify-center"> <!-- Contenedor de imagen con relación de aspecto fija -->
+                        <img src="<%= imgSrc %>" alt="<%= r.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.onerror=null; this.src='<%= defaultImg %>';"> <!-- Evita bucle infinito en onerror reemplazando enlaces rotos por imagen local -->
+                        
+                        <span class="absolute bottom-3 right-3 bg-brand-blue text-white text-sm font-black px-3 py-1.5 rounded-lg shadow-md border border-blue-400"> <!-- Superpone precio legible sobre la fotografía -->
+                            $<%= displayPrice.toFixed(2) %> <!-- Formatea importe a 2 decimales -->
+                        </span> <!-- Cierra insignia de precio -->
+                    </div> <!-- Cierra contenedor de imagen -->
+
+                    <div class="p-5 flex flex-col flex-1"> <!-- Cuerpo informativo de la tarjeta -->
+                        <div class="flex justify-between items-center mb-2"> <!-- Alinea categoría y conteo de insumos -->
+                            <span class="<%= r.category === 'malteada' ? 'bg-pink-50 text-pink-500' : 'bg-blue-50 text-brand-blue' %> text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wide"> <!-- Etiqueta visual de categoría -->
+                                <%= r.category %> <!-- Nombre de categoría -->
+                            </span> <!-- Cierra etiqueta -->
+                            <span class="text-[11px] text-slate-500 font-semibold"> <!-- Indica complejidad/composición del platillo -->
+                                <i class="fa-solid fa-list-ul mr-1"></i> <%= ingredientList.length %> Ingredientes <!-- Total de insumos vinculados -->
+                            </span> <!-- Cierra contador -->
+                        </div> <!-- Cierra fila superior -->
+                        
+                        <h3 class="font-black text-xl text-slate-800 dark:text-white mb-3"><%= r.name %></h3> <!-- Nombre comercial del platillo -->
+                        
+                        <div class="flex flex-wrap gap-1.5 mb-5 mt-auto"> <!-- Muestra vista previa acotada a 5 insumos para mantener tarjetas uniformes -->
+                            <% ingredientList.slice(0, 5).forEach(ing => { %> <!-- Limita chips visibles a máximo 5 elementos -->
+                                <span class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-1 rounded-md"><%= ing %></span> <!-- Chip de insumo -->
+                            <% }) %> <!-- Cierra iteración de vista previa -->
+                            <% if(ingredientList.length > 5) { %> <!-- Resume el excedente sin desbordar la altura de la tarjeta -->
+                                <span class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-1 rounded-md">+<%= ingredientList.length - 5 %> más</span> <!-- Indicador de insumos restantes -->
+                            <% } %> <!-- Cierra condición de excedente -->
+                        </div> <!-- Cierra lista de chips -->
+
+                        <div class="flex items-center gap-2 pt-4 border-t border-slate-100 dark:border-slate-700"> <!-- Pie de tarjeta con acciones administrativas -->
+                            <a href="/admin/recipes/<%= r.id %>/edit" class="flex-1 bg-brand-blue hover:bg-blue-700 text-white font-bold text-sm py-2 rounded-xl text-center transition flex justify-center items-center"> <!-- Abre editor precargado de la receta -->
+                                <i class="fa-solid fa-pen mr-2"></i> Editar <!-- Acción principal -->
+                            </a> <!-- Cierra botón editar -->
+                            <a href="/admin/recipes/<%= r.id %>/delete" onclick="return confirm('¿Estás seguro de eliminar esta receta?')" class="w-10 h-10 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition"> <!-- Solicita confirmación para prevenir eliminaciones accidentales -->
+                                <i class="fa-solid fa-trash"></i> <!-- Icono eliminar -->
+                            </a> <!-- Cierra botón eliminar -->
+                        </div> <!-- Cierra acciones -->
+                    </div> <!-- Cierra cuerpo de tarjeta -->
+                </div> <!-- Cierra tarjeta de receta -->
+            <% }) %> <!-- Finaliza iteración de recetas -->
+
+            <% if (!recipes.length) { %> <!-- Muestra estado vacío amigable cuando no hay resultados en la categoría o búsqueda -->
+                <div class="col-span-3 text-center py-20"> <!-- Centra mensaje en toda la cuadrícula -->
+                    <i class="fa-solid fa-burger text-6xl text-slate-200 dark:text-slate-700 mb-4"></i> <!-- Icono ilustrativo -->
+                    <p class="text-slate-500 font-bold text-lg">No hay recetas registradas en esta categoría.</p> <!-- Mensaje descriptivo -->
+                </div> <!-- Cierra estado vacío -->
+            <% } %> <!-- Finaliza validación de lista vacía -->
+        </div> <!-- Cierra cuadrícula de recetas -->
+    </main> <!-- Cierra contenido principal -->
+
+    <script> // Controla el cierre automático de alertas en 4 segundos y la alternancia de tema
+        // Ocultar alerta de estado después de 4 segundos
+        const statusAlert = document.getElementById('status-alert'); // Localiza el banner de confirmación o error
+        if (statusAlert) { // Ejecuta temporizador únicamente si existe alerta renderizada
+            setTimeout(() => { // Programa cierre automático a los 4 segundos
+                statusAlert.style.opacity = '0'; // Inicia desvanecimiento suave
+                setTimeout(() => statusAlert.remove(), 500); // Elimina elemento del DOM al finalizar animación
+            }, 4000); // Define 4000 ms de visibilidad
+        } // Cierra temporizador de alerta
+
+        // Limpiar parámetro ?estado de la URL sin perder el filtro de categoría activo
+        const currentUrl = new URL(window.location.href); // Analiza URL actual
+        if (currentUrl.searchParams.has('estado')) { // Verifica si contiene código temporal de estado
+            currentUrl.searchParams.delete('estado'); // Elimina únicamente el parámetro estado conservando category o search
+            window.history.replaceState({}, document.title, currentUrl.pathname + currentUrl.search); // Actualiza barra de direcciones sin recargar
+        } // Cierra limpieza de URL
+
+        const themeToggleBtn = document.getElementById('theme-toggle'); // Botón de cambio de tema
+        const themeIcon = document.getElementById('theme-icon'); // Icono indicador
+        if (!document.documentElement.classList.contains('dark')) { // Sincroniza icono inicial cuando el tema activo es claro
+            themeIcon.classList.replace('fa-sun', 'fa-moon'); // Muestra luna
+            themeIcon.classList.remove('text-yellow-400'); // Retira color de sol
+        } // Cierra sincronización inicial
+        themeToggleBtn.addEventListener('click', () => { // Alterna y persiste preferencia visual entre sesiones
+            document.documentElement.classList.toggle('dark'); // Invierte clase dark en raíz
+            if (document.documentElement.classList.contains('dark')) { // Rama modo oscuro
+                localStorage.setItem('theme', 'dark'); // Persiste elección oscura
+                themeIcon.classList.replace('fa-moon', 'fa-sun'); // Cambia icono a sol
+                themeIcon.classList.add('text-yellow-400'); // Destaca sol en amarillo
+            } else { // Rama modo claro
+                localStorage.setItem('theme', 'light'); // Persiste elección clara
+                themeIcon.classList.replace('fa-sun', 'fa-moon'); // Cambia icono a luna
+                themeIcon.classList.remove('text-yellow-400'); // Retira amarillo
+            } // Cierra alternancia
+        }); // Cierra listener de tema
+    </script> <!-- Cierra script principal -->
+</body> <!-- Cierra cuerpo -->
+</html> <!-- Finaliza documento HTML -->
